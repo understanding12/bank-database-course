@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Run python scripts/init_env.py}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python scripts/init_env.py}
+      POSTGRES_DB: ${POSTGRES_DB:-bank_course}
+    volumes:
+      - bank_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  init:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ADMIN_DATABASE_URL: ${ADMIN_DATABASE_URL:?Run python scripts/init_env.py}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Run python scripts/init_env.py}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Run python scripts/init_env.py}
+    command: ["python", "scripts/initialize.py"]
+  api:
+    build: .
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Run python scripts/init_env.py}
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  bank_data:

@@ -1,0 +1,51 @@
+{
+  "counts": {
+    "account": 85,
+    "app_session": 0,
+    "app_user": 0,
+    "audit_log": 987,
+    "bank_operation": 376,
+    "client": 84,
+    "employee": 2,
+    "ledger_entry": 752,
+    "loan": 94,
+    "loan_application": 104,
+    "loan_balance": 94,
+    "loan_borrower": 14,
+    "loan_product": 3,
+    "payment": 186,
+    "payment_schedule": 6510,
+    "penalty": 1255,
+    "person": 85,
+    "product_rate": 4
+  },
+  "operational_tables": [
+    "loan_application",
+    "loan",
+    "loan_balance",
+    "payment_schedule",
+    "payment",
+    "bank_operation",
+    "ledger_entry",
+    "penalty"
+  ],
+  "operational_rows": 9371,
+  "as_of": "2026-11-15",
+  "violations": {
+    "balanced_operations": 0,
+    "account_balances_match_ledger": 0,
+    "loan_balances_match_payments": 0,
+    "schedule_not_overpaid": 0,
+    "closed_iff_paid": 0,
+    "applications_match_contracts": 0,
+    "schedule_row_count": 0,
+    "no_negative_client_accounts": 0
+  },
+  "passed": true,
+  "profile": "demo",
+  "seed": 20261115,
+  "batches": 4,
+  "duration_seconds": 0.25,
+  "rejected_rows": 0,
+  "volume_passed": true
+}

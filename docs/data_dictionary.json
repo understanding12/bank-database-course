@@ -1,0 +1,2883 @@
+{
+  "tables": [
+    {
+      "table": "account",
+      "columns": [
+        {
+          "name": "account_id",
+          "type": "integer",
+          "not_null": true,
+          "default": "nextval('account_account_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "account_number",
+          "type": "character varying(20)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "account_type",
+          "type": "character varying(10)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "client_id",
+          "type": "integer",
+          "not_null": false,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "balance",
+          "type": "numeric(14,2)",
+          "not_null": true,
+          "default": "0",
+          "identity": ""
+        },
+        {
+          "name": "opened_at",
+          "type": "date",
+          "not_null": true,
+          "default": "CURRENT_DATE",
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "app_session",
+      "columns": [
+        {
+          "name": "token_hash",
+          "type": "character(64)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "not_null": true,
+          "default": "CURRENT_TIMESTAMP",
+          "identity": ""
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "app_user",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "bigint",
+          "not_null": true,
+          "default": null,
+          "identity": "a"
+        },
+        {
+          "name": "email",
+          "type": "character varying(254)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "password_hash",
+          "type": "text",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "role",
+          "type": "character varying(10)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "client_id",
+          "type": "integer",
+          "not_null": false,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "employee_id",
+          "type": "integer",
+          "not_null": false,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "not_null": true,
+          "default": "CURRENT_TIMESTAMP",
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "audit_log",
+      "columns": [
+        {
+          "name": "audit_id",
+          "type": "bigint",
+          "not_null": true,
+          "default": "nextval('audit_log_audit_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "table_name",
+          "type": "character varying(50)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "operation",
+          "type": "character varying(10)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "row_id",
+          "type": "text",
+          "not_null": false,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "old_data",
+          "type": "jsonb",
+          "not_null": false,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "new_data",
+          "type": "jsonb",
+          "not_null": false,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "changed_at",
+          "type": "timestamp with time zone",
+          "not_null": true,
+          "default": "now()",
+          "identity": ""
+        },
+        {
+          "name": "changed_by",
+          "type": "text",
+          "not_null": true,
+          "default": "CURRENT_USER",
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "bank_operation",
+      "columns": [
+        {
+          "name": "operation_id",
+          "type": "bigint",
+          "not_null": true,
+          "default": "nextval('bank_operation_operation_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "operation_type",
+          "type": "character varying(20)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "employee_id",
+          "type": "integer",
+          "not_null": false,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "not_null": true,
+          "default": "now()",
+          "identity": ""
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "not_null": false,
+          "default": null,
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "client",
+      "columns": [
+        {
+          "name": "client_id",
+          "type": "integer",
+          "not_null": true,
+          "default": "nextval('client_client_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "person_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "registered_at",
+          "type": "date",
+          "not_null": true,
+          "default": "CURRENT_DATE",
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "employee",
+      "columns": [
+        {
+          "name": "employee_id",
+          "type": "integer",
+          "not_null": true,
+          "default": "nextval('employee_employee_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "person_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "hired_at",
+          "type": "date",
+          "not_null": true,
+          "default": "CURRENT_DATE",
+          "identity": ""
+        },
+        {
+          "name": "salary",
+          "type": "numeric(10,2)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "fired_at",
+          "type": "date",
+          "not_null": false,
+          "default": null,
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "ledger_entry",
+      "columns": [
+        {
+          "name": "entry_id",
+          "type": "bigint",
+          "not_null": true,
+          "default": "nextval('ledger_entry_entry_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "operation_id",
+          "type": "bigint",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "account_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "amount_delta",
+          "type": "numeric(14,2)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "loan",
+      "columns": [
+        {
+          "name": "loan_id",
+          "type": "integer",
+          "not_null": true,
+          "default": "nextval('loan_loan_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "client_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "employee_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "amount",
+          "type": "numeric(14,2)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "rate",
+          "type": "numeric(5,2)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "term_months",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "issue_date",
+          "type": "date",
+          "not_null": true,
+          "default": "CURRENT_DATE",
+          "identity": ""
+        },
+        {
+          "name": "status",
+          "type": "character varying(10)",
+          "not_null": true,
+          "default": "'active'::character varying",
+          "identity": ""
+        },
+        {
+          "name": "product_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "account_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "application_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "loan_application",
+      "columns": [
+        {
+          "name": "application_id",
+          "type": "integer",
+          "not_null": true,
+          "default": "nextval('loan_application_application_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "client_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "product_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "account_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "amount",
+          "type": "numeric(14,2)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "term_months",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "status",
+          "type": "character varying(10)",
+          "not_null": true,
+          "default": "'new'::character varying",
+          "identity": ""
+        },
+        {
+          "name": "created_at",
+          "type": "date",
+          "not_null": true,
+          "default": "CURRENT_DATE",
+          "identity": ""
+        },
+        {
+          "name": "decided_at",
+          "type": "date",
+          "not_null": false,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "decided_by",
+          "type": "integer",
+          "not_null": false,
+          "default": null,
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "loan_balance",
+      "columns": [
+        {
+          "name": "loan_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "total_due",
+          "type": "numeric(14,2)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "paid",
+          "type": "numeric(14,2)",
+          "not_null": true,
+          "default": "0",
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "loan_borrower",
+      "columns": [
+        {
+          "name": "loan_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "client_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "role",
+          "type": "character varying(20)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "loan_product",
+      "columns": [
+        {
+          "name": "product_id",
+          "type": "integer",
+          "not_null": true,
+          "default": "nextval('loan_product_product_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "product_type",
+          "type": "character varying(20)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "title",
+          "type": "character varying(100)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "min_age",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "min_term_months",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "max_term_months",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "payment",
+      "columns": [
+        {
+          "name": "payment_id",
+          "type": "integer",
+          "not_null": true,
+          "default": "nextval('payment_payment_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "schedule_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "paid_at",
+          "type": "date",
+          "not_null": true,
+          "default": "CURRENT_DATE",
+          "identity": ""
+        },
+        {
+          "name": "amount",
+          "type": "numeric(14,2)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "operation_id",
+          "type": "bigint",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "payment_schedule",
+      "columns": [
+        {
+          "name": "schedule_id",
+          "type": "integer",
+          "not_null": true,
+          "default": "nextval('payment_schedule_schedule_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "loan_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "payment_no",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "due_date",
+          "type": "date",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "amount_due",
+          "type": "numeric(14,2)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "penalty",
+      "columns": [
+        {
+          "name": "penalty_id",
+          "type": "bigint",
+          "not_null": true,
+          "default": "nextval('penalty_penalty_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "schedule_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "accrued_on",
+          "type": "date",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "amount",
+          "type": "numeric(14,2)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "status",
+          "type": "character varying(10)",
+          "not_null": true,
+          "default": "'accrued'::character varying",
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "person",
+      "columns": [
+        {
+          "name": "person_id",
+          "type": "integer",
+          "not_null": true,
+          "default": "nextval('person_person_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "full_name",
+          "type": "character varying(150)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "passport",
+          "type": "character varying(20)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "phone",
+          "type": "character varying(20)",
+          "not_null": false,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "birth_date",
+          "type": "date",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        }
+      ]
+    },
+    {
+      "table": "product_rate",
+      "columns": [
+        {
+          "name": "rate_id",
+          "type": "integer",
+          "not_null": true,
+          "default": "nextval('product_rate_rate_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "product_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "max_rate",
+          "type": "numeric(5,2)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "valid_from",
+          "type": "date",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "valid_to",
+          "type": "date",
+          "not_null": false,
+          "default": null,
+          "identity": ""
+        }
+      ]
+    }
+  ],
+  "constraints": [
+    {
+      "table_name": "account",
+      "name": "account_account_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL account_id",
+      "columns": [
+        "account_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "account",
+      "name": "account_account_number_key",
+      "type": "u",
+      "definition": "UNIQUE (account_number)",
+      "columns": [
+        "account_number"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "account",
+      "name": "account_account_number_not_null",
+      "type": "n",
+      "definition": "NOT NULL account_number",
+      "columns": [
+        "account_number"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "account",
+      "name": "account_account_type_check",
+      "type": "c",
+      "definition": "CHECK (((account_type)::text = ANY ((ARRAY['client'::character varying, 'bank'::character varying])::text[])))",
+      "columns": [
+        "account_type"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "account",
+      "name": "account_account_type_not_null",
+      "type": "n",
+      "definition": "NOT NULL account_type",
+      "columns": [
+        "account_type"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "account",
+      "name": "account_balance_not_null",
+      "type": "n",
+      "definition": "NOT NULL balance",
+      "columns": [
+        "balance"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "account",
+      "name": "account_check",
+      "type": "c",
+      "definition": "CHECK (((((account_type)::text = 'client'::text) AND (client_id IS NOT NULL)) OR (((account_type)::text = 'bank'::text) AND (client_id IS NULL))))",
+      "columns": [
+        "account_type",
+        "client_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "account",
+      "name": "account_check1",
+      "type": "c",
+      "definition": "CHECK ((((account_type)::text = 'bank'::text) OR (balance >= (0)::numeric)))",
+      "columns": [
+        "account_type",
+        "balance"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "account",
+      "name": "account_client_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES client(client_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "client_id"
+      ],
+      "references_table": "client",
+      "references_columns": [
+        "client_id"
+      ]
+    },
+    {
+      "table_name": "account",
+      "name": "account_opened_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL opened_at",
+      "columns": [
+        "opened_at"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "account",
+      "name": "account_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (account_id)",
+      "columns": [
+        "account_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_session",
+      "name": "app_session_check",
+      "type": "c",
+      "definition": "CHECK ((expires_at > created_at))",
+      "columns": [
+        "expires_at",
+        "created_at"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_session",
+      "name": "app_session_created_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL created_at",
+      "columns": [
+        "created_at"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_session",
+      "name": "app_session_expires_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL expires_at",
+      "columns": [
+        "expires_at"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_session",
+      "name": "app_session_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (token_hash)",
+      "columns": [
+        "token_hash"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_session",
+      "name": "app_session_token_hash_not_null",
+      "type": "n",
+      "definition": "NOT NULL token_hash",
+      "columns": [
+        "token_hash"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_session",
+      "name": "app_session_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES app_user(user_id) ON DELETE CASCADE",
+      "columns": [
+        "user_id"
+      ],
+      "references_table": "app_user",
+      "references_columns": [
+        "user_id"
+      ]
+    },
+    {
+      "table_name": "app_session",
+      "name": "app_session_user_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL user_id",
+      "columns": [
+        "user_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_user",
+      "name": "app_user_check",
+      "type": "c",
+      "definition": "CHECK (((((role)::text = 'client'::text) AND (client_id IS NOT NULL) AND (employee_id IS NULL)) OR (((role)::text = 'manager'::text) AND (employee_id IS NOT NULL) AND (client_id IS NULL)) OR (((role)::text = ANY ((ARRAY['admin'::character varying, 'auditor'::character varying])::text[])) AND (client_id IS NULL) AND (employee_id IS NULL))))",
+      "columns": [
+        "role",
+        "client_id",
+        "employee_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_user",
+      "name": "app_user_client_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES client(client_id) ON DELETE RESTRICT",
+      "columns": [
+        "client_id"
+      ],
+      "references_table": "client",
+      "references_columns": [
+        "client_id"
+      ]
+    },
+    {
+      "table_name": "app_user",
+      "name": "app_user_client_id_key",
+      "type": "u",
+      "definition": "UNIQUE (client_id)",
+      "columns": [
+        "client_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_user",
+      "name": "app_user_created_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL created_at",
+      "columns": [
+        "created_at"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_user",
+      "name": "app_user_email_check",
+      "type": "c",
+      "definition": "CHECK ((((email)::text = lower((email)::text)) AND (POSITION(('@'::text) IN (email)) > 1)))",
+      "columns": [
+        "email"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_user",
+      "name": "app_user_email_key",
+      "type": "u",
+      "definition": "UNIQUE (email)",
+      "columns": [
+        "email"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_user",
+      "name": "app_user_email_not_null",
+      "type": "n",
+      "definition": "NOT NULL email",
+      "columns": [
+        "email"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_user",
+      "name": "app_user_employee_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employee(employee_id) ON DELETE RESTRICT",
+      "columns": [
+        "employee_id"
+      ],
+      "references_table": "employee",
+      "references_columns": [
+        "employee_id"
+      ]
+    },
+    {
+      "table_name": "app_user",
+      "name": "app_user_employee_id_key",
+      "type": "u",
+      "definition": "UNIQUE (employee_id)",
+      "columns": [
+        "employee_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_user",
+      "name": "app_user_password_hash_not_null",
+      "type": "n",
+      "definition": "NOT NULL password_hash",
+      "columns": [
+        "password_hash"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_user",
+      "name": "app_user_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id)",
+      "columns": [
+        "user_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_user",
+      "name": "app_user_role_check",
+      "type": "c",
+      "definition": "CHECK (((role)::text = ANY ((ARRAY['client'::character varying, 'manager'::character varying, 'admin'::character varying, 'auditor'::character varying])::text[])))",
+      "columns": [
+        "role"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_user",
+      "name": "app_user_role_not_null",
+      "type": "n",
+      "definition": "NOT NULL role",
+      "columns": [
+        "role"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "app_user",
+      "name": "app_user_user_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL user_id",
+      "columns": [
+        "user_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "audit_log",
+      "name": "audit_log_audit_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL audit_id",
+      "columns": [
+        "audit_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "audit_log",
+      "name": "audit_log_changed_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL changed_at",
+      "columns": [
+        "changed_at"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "audit_log",
+      "name": "audit_log_changed_by_not_null",
+      "type": "n",
+      "definition": "NOT NULL changed_by",
+      "columns": [
+        "changed_by"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "audit_log",
+      "name": "audit_log_operation_check",
+      "type": "c",
+      "definition": "CHECK (((operation)::text = ANY ((ARRAY['INSERT'::character varying, 'UPDATE'::character varying, 'DELETE'::character varying])::text[])))",
+      "columns": [
+        "operation"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "audit_log",
+      "name": "audit_log_operation_not_null",
+      "type": "n",
+      "definition": "NOT NULL operation",
+      "columns": [
+        "operation"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "audit_log",
+      "name": "audit_log_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (audit_id)",
+      "columns": [
+        "audit_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "audit_log",
+      "name": "audit_log_table_name_not_null",
+      "type": "n",
+      "definition": "NOT NULL table_name",
+      "columns": [
+        "table_name"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "bank_operation",
+      "name": "bank_operation_created_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL created_at",
+      "columns": [
+        "created_at"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "bank_operation",
+      "name": "bank_operation_employee_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employee(employee_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "employee_id"
+      ],
+      "references_table": "employee",
+      "references_columns": [
+        "employee_id"
+      ]
+    },
+    {
+      "table_name": "bank_operation",
+      "name": "bank_operation_operation_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL operation_id",
+      "columns": [
+        "operation_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "bank_operation",
+      "name": "bank_operation_operation_type_check",
+      "type": "c",
+      "definition": "CHECK (((operation_type)::text = ANY ((ARRAY['loan_disbursement'::character varying, 'loan_payment'::character varying, 'deposit'::character varying, 'transfer'::character varying])::text[])))",
+      "columns": [
+        "operation_type"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "bank_operation",
+      "name": "bank_operation_operation_type_not_null",
+      "type": "n",
+      "definition": "NOT NULL operation_type",
+      "columns": [
+        "operation_type"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "bank_operation",
+      "name": "bank_operation_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (operation_id)",
+      "columns": [
+        "operation_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "bank_operation",
+      "name": "trg_operation_complete",
+      "type": "t",
+      "definition": "TRIGGER DEFERRABLE INITIALLY DEFERRED",
+      "columns": [],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "client",
+      "name": "client_client_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL client_id",
+      "columns": [
+        "client_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "client",
+      "name": "client_person_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (person_id) REFERENCES person(person_id) ON DELETE RESTRICT",
+      "columns": [
+        "person_id"
+      ],
+      "references_table": "person",
+      "references_columns": [
+        "person_id"
+      ]
+    },
+    {
+      "table_name": "client",
+      "name": "client_person_id_key",
+      "type": "u",
+      "definition": "UNIQUE (person_id)",
+      "columns": [
+        "person_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "client",
+      "name": "client_person_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL person_id",
+      "columns": [
+        "person_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "client",
+      "name": "client_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (client_id)",
+      "columns": [
+        "client_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "client",
+      "name": "client_registered_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL registered_at",
+      "columns": [
+        "registered_at"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "employee",
+      "name": "employee_employee_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL employee_id",
+      "columns": [
+        "employee_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "employee",
+      "name": "employee_fired_check",
+      "type": "c",
+      "definition": "CHECK (((fired_at IS NULL) OR (fired_at >= hired_at)))",
+      "columns": [
+        "fired_at",
+        "hired_at"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "employee",
+      "name": "employee_hired_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL hired_at",
+      "columns": [
+        "hired_at"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "employee",
+      "name": "employee_person_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (person_id) REFERENCES person(person_id) ON DELETE RESTRICT",
+      "columns": [
+        "person_id"
+      ],
+      "references_table": "person",
+      "references_columns": [
+        "person_id"
+      ]
+    },
+    {
+      "table_name": "employee",
+      "name": "employee_person_id_key",
+      "type": "u",
+      "definition": "UNIQUE (person_id)",
+      "columns": [
+        "person_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "employee",
+      "name": "employee_person_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL person_id",
+      "columns": [
+        "person_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "employee",
+      "name": "employee_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (employee_id)",
+      "columns": [
+        "employee_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "employee",
+      "name": "employee_salary_check",
+      "type": "c",
+      "definition": "CHECK ((salary > (0)::numeric))",
+      "columns": [
+        "salary"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "employee",
+      "name": "employee_salary_not_null",
+      "type": "n",
+      "definition": "NOT NULL salary",
+      "columns": [
+        "salary"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "ledger_entry",
+      "name": "ledger_entry_account_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (account_id) REFERENCES account(account_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "account_id"
+      ],
+      "references_table": "account",
+      "references_columns": [
+        "account_id"
+      ]
+    },
+    {
+      "table_name": "ledger_entry",
+      "name": "ledger_entry_account_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL account_id",
+      "columns": [
+        "account_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "ledger_entry",
+      "name": "ledger_entry_amount_delta_check",
+      "type": "c",
+      "definition": "CHECK ((amount_delta <> (0)::numeric))",
+      "columns": [
+        "amount_delta"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "ledger_entry",
+      "name": "ledger_entry_amount_delta_not_null",
+      "type": "n",
+      "definition": "NOT NULL amount_delta",
+      "columns": [
+        "amount_delta"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "ledger_entry",
+      "name": "ledger_entry_entry_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL entry_id",
+      "columns": [
+        "entry_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "ledger_entry",
+      "name": "ledger_entry_operation_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (operation_id) REFERENCES bank_operation(operation_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "operation_id"
+      ],
+      "references_table": "bank_operation",
+      "references_columns": [
+        "operation_id"
+      ]
+    },
+    {
+      "table_name": "ledger_entry",
+      "name": "ledger_entry_operation_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL operation_id",
+      "columns": [
+        "operation_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "ledger_entry",
+      "name": "ledger_entry_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (entry_id)",
+      "columns": [
+        "entry_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "ledger_entry",
+      "name": "trg_operation_balanced",
+      "type": "t",
+      "definition": "TRIGGER DEFERRABLE INITIALLY DEFERRED",
+      "columns": [],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_account_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (account_id) REFERENCES account(account_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "account_id"
+      ],
+      "references_table": "account",
+      "references_columns": [
+        "account_id"
+      ]
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_account_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL account_id",
+      "columns": [
+        "account_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_amount_check",
+      "type": "c",
+      "definition": "CHECK ((amount > (0)::numeric))",
+      "columns": [
+        "amount"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_amount_not_null",
+      "type": "n",
+      "definition": "NOT NULL amount",
+      "columns": [
+        "amount"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_application_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (application_id) REFERENCES loan_application(application_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "application_id"
+      ],
+      "references_table": "loan_application",
+      "references_columns": [
+        "application_id"
+      ]
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_application_id_key",
+      "type": "u",
+      "definition": "UNIQUE (application_id)",
+      "columns": [
+        "application_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_application_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL application_id",
+      "columns": [
+        "application_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_client_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES client(client_id) ON DELETE RESTRICT",
+      "columns": [
+        "client_id"
+      ],
+      "references_table": "client",
+      "references_columns": [
+        "client_id"
+      ]
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_client_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL client_id",
+      "columns": [
+        "client_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_employee_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employee(employee_id) ON DELETE RESTRICT",
+      "columns": [
+        "employee_id"
+      ],
+      "references_table": "employee",
+      "references_columns": [
+        "employee_id"
+      ]
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_employee_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL employee_id",
+      "columns": [
+        "employee_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_issue_date_not_null",
+      "type": "n",
+      "definition": "NOT NULL issue_date",
+      "columns": [
+        "issue_date"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_loan_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL loan_id",
+      "columns": [
+        "loan_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (loan_id)",
+      "columns": [
+        "loan_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_product_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (product_id) REFERENCES loan_product(product_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "product_id"
+      ],
+      "references_table": "loan_product",
+      "references_columns": [
+        "product_id"
+      ]
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_product_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL product_id",
+      "columns": [
+        "product_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_rate_check",
+      "type": "c",
+      "definition": "CHECK (((rate >= (0)::numeric) AND (rate <= (40)::numeric)))",
+      "columns": [
+        "rate"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_rate_not_null",
+      "type": "n",
+      "definition": "NOT NULL rate",
+      "columns": [
+        "rate"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_status_check",
+      "type": "c",
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'overdue'::character varying, 'closed'::character varying])::text[])))",
+      "columns": [
+        "status"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_status_not_null",
+      "type": "n",
+      "definition": "NOT NULL status",
+      "columns": [
+        "status"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_term_months_check",
+      "type": "c",
+      "definition": "CHECK ((term_months >= 6))",
+      "columns": [
+        "term_months"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_term_months_not_null",
+      "type": "n",
+      "definition": "NOT NULL term_months",
+      "columns": [
+        "term_months"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_account_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (account_id) REFERENCES account(account_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "account_id"
+      ],
+      "references_table": "account",
+      "references_columns": [
+        "account_id"
+      ]
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_account_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL account_id",
+      "columns": [
+        "account_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_amount_check",
+      "type": "c",
+      "definition": "CHECK ((amount > (0)::numeric))",
+      "columns": [
+        "amount"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_amount_not_null",
+      "type": "n",
+      "definition": "NOT NULL amount",
+      "columns": [
+        "amount"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_application_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL application_id",
+      "columns": [
+        "application_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_check",
+      "type": "c",
+      "definition": "CHECK (((((status)::text = 'new'::text) AND (decided_at IS NULL) AND (decided_by IS NULL)) OR (((status)::text <> 'new'::text) AND (decided_at IS NOT NULL) AND (decided_by IS NOT NULL))))",
+      "columns": [
+        "status",
+        "decided_at",
+        "decided_by"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_check1",
+      "type": "c",
+      "definition": "CHECK (((decided_at IS NULL) OR (decided_at >= created_at)))",
+      "columns": [
+        "decided_at",
+        "created_at"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_client_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES client(client_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "client_id"
+      ],
+      "references_table": "client",
+      "references_columns": [
+        "client_id"
+      ]
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_client_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL client_id",
+      "columns": [
+        "client_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_created_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL created_at",
+      "columns": [
+        "created_at"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_decided_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (decided_by) REFERENCES employee(employee_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "decided_by"
+      ],
+      "references_table": "employee",
+      "references_columns": [
+        "employee_id"
+      ]
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (application_id)",
+      "columns": [
+        "application_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_product_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (product_id) REFERENCES loan_product(product_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "product_id"
+      ],
+      "references_table": "loan_product",
+      "references_columns": [
+        "product_id"
+      ]
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_product_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL product_id",
+      "columns": [
+        "product_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_status_check",
+      "type": "c",
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['new'::character varying, 'approved'::character varying, 'rejected'::character varying])::text[])))",
+      "columns": [
+        "status"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_status_not_null",
+      "type": "n",
+      "definition": "NOT NULL status",
+      "columns": [
+        "status"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_term_months_check",
+      "type": "c",
+      "definition": "CHECK (((term_months >= 6) AND (term_months <= 300)))",
+      "columns": [
+        "term_months"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_term_months_not_null",
+      "type": "n",
+      "definition": "NOT NULL term_months",
+      "columns": [
+        "term_months"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_balance",
+      "name": "loan_balance_check",
+      "type": "c",
+      "definition": "CHECK (((paid >= (0)::numeric) AND (paid <= total_due)))",
+      "columns": [
+        "paid",
+        "total_due"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_balance",
+      "name": "loan_balance_loan_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (loan_id) REFERENCES loan(loan_id) ON UPDATE RESTRICT ON DELETE CASCADE",
+      "columns": [
+        "loan_id"
+      ],
+      "references_table": "loan",
+      "references_columns": [
+        "loan_id"
+      ]
+    },
+    {
+      "table_name": "loan_balance",
+      "name": "loan_balance_loan_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL loan_id",
+      "columns": [
+        "loan_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_balance",
+      "name": "loan_balance_paid_not_null",
+      "type": "n",
+      "definition": "NOT NULL paid",
+      "columns": [
+        "paid"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_balance",
+      "name": "loan_balance_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (loan_id)",
+      "columns": [
+        "loan_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_balance",
+      "name": "loan_balance_total_due_check",
+      "type": "c",
+      "definition": "CHECK ((total_due > (0)::numeric))",
+      "columns": [
+        "total_due"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_balance",
+      "name": "loan_balance_total_due_not_null",
+      "type": "n",
+      "definition": "NOT NULL total_due",
+      "columns": [
+        "total_due"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_borrower",
+      "name": "loan_borrower_client_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES client(client_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "client_id"
+      ],
+      "references_table": "client",
+      "references_columns": [
+        "client_id"
+      ]
+    },
+    {
+      "table_name": "loan_borrower",
+      "name": "loan_borrower_client_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL client_id",
+      "columns": [
+        "client_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_borrower",
+      "name": "loan_borrower_loan_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (loan_id) REFERENCES loan(loan_id) ON UPDATE RESTRICT ON DELETE CASCADE",
+      "columns": [
+        "loan_id"
+      ],
+      "references_table": "loan",
+      "references_columns": [
+        "loan_id"
+      ]
+    },
+    {
+      "table_name": "loan_borrower",
+      "name": "loan_borrower_loan_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL loan_id",
+      "columns": [
+        "loan_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_borrower",
+      "name": "loan_borrower_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (loan_id, client_id)",
+      "columns": [
+        "loan_id",
+        "client_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_borrower",
+      "name": "loan_borrower_role_check",
+      "type": "c",
+      "definition": "CHECK (((role)::text = ANY ((ARRAY['co_borrower'::character varying, 'guarantor'::character varying])::text[])))",
+      "columns": [
+        "role"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_borrower",
+      "name": "loan_borrower_role_not_null",
+      "type": "n",
+      "definition": "NOT NULL role",
+      "columns": [
+        "role"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_product",
+      "name": "loan_product_check",
+      "type": "c",
+      "definition": "CHECK ((max_term_months >= min_term_months))",
+      "columns": [
+        "max_term_months",
+        "min_term_months"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_product",
+      "name": "loan_product_max_term_months_check",
+      "type": "c",
+      "definition": "CHECK ((max_term_months <= 300))",
+      "columns": [
+        "max_term_months"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_product",
+      "name": "loan_product_max_term_months_not_null",
+      "type": "n",
+      "definition": "NOT NULL max_term_months",
+      "columns": [
+        "max_term_months"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_product",
+      "name": "loan_product_min_age_check",
+      "type": "c",
+      "definition": "CHECK ((min_age >= 18))",
+      "columns": [
+        "min_age"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_product",
+      "name": "loan_product_min_age_not_null",
+      "type": "n",
+      "definition": "NOT NULL min_age",
+      "columns": [
+        "min_age"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_product",
+      "name": "loan_product_min_term_months_check",
+      "type": "c",
+      "definition": "CHECK ((min_term_months >= 6))",
+      "columns": [
+        "min_term_months"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_product",
+      "name": "loan_product_min_term_months_not_null",
+      "type": "n",
+      "definition": "NOT NULL min_term_months",
+      "columns": [
+        "min_term_months"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_product",
+      "name": "loan_product_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (product_id)",
+      "columns": [
+        "product_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_product",
+      "name": "loan_product_product_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL product_id",
+      "columns": [
+        "product_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_product",
+      "name": "loan_product_product_type_check",
+      "type": "c",
+      "definition": "CHECK (((product_type)::text = ANY ((ARRAY['consumer'::character varying, 'mortgage'::character varying, 'installment'::character varying])::text[])))",
+      "columns": [
+        "product_type"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_product",
+      "name": "loan_product_product_type_key",
+      "type": "u",
+      "definition": "UNIQUE (product_type)",
+      "columns": [
+        "product_type"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_product",
+      "name": "loan_product_product_type_not_null",
+      "type": "n",
+      "definition": "NOT NULL product_type",
+      "columns": [
+        "product_type"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_product",
+      "name": "loan_product_title_not_null",
+      "type": "n",
+      "definition": "NOT NULL title",
+      "columns": [
+        "title"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment",
+      "name": "payment_amount_check",
+      "type": "c",
+      "definition": "CHECK ((amount > (0)::numeric))",
+      "columns": [
+        "amount"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment",
+      "name": "payment_amount_not_null",
+      "type": "n",
+      "definition": "NOT NULL amount",
+      "columns": [
+        "amount"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment",
+      "name": "payment_operation_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (operation_id) REFERENCES bank_operation(operation_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "operation_id"
+      ],
+      "references_table": "bank_operation",
+      "references_columns": [
+        "operation_id"
+      ]
+    },
+    {
+      "table_name": "payment",
+      "name": "payment_operation_id_key",
+      "type": "u",
+      "definition": "UNIQUE (operation_id)",
+      "columns": [
+        "operation_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment",
+      "name": "payment_operation_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL operation_id",
+      "columns": [
+        "operation_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment",
+      "name": "payment_paid_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL paid_at",
+      "columns": [
+        "paid_at"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment",
+      "name": "payment_payment_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL payment_id",
+      "columns": [
+        "payment_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment",
+      "name": "payment_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (payment_id)",
+      "columns": [
+        "payment_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment",
+      "name": "payment_schedule_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (schedule_id) REFERENCES payment_schedule(schedule_id) ON DELETE RESTRICT",
+      "columns": [
+        "schedule_id"
+      ],
+      "references_table": "payment_schedule",
+      "references_columns": [
+        "schedule_id"
+      ]
+    },
+    {
+      "table_name": "payment",
+      "name": "payment_schedule_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL schedule_id",
+      "columns": [
+        "schedule_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment_schedule",
+      "name": "payment_schedule_amount_due_check",
+      "type": "c",
+      "definition": "CHECK ((amount_due > (0)::numeric))",
+      "columns": [
+        "amount_due"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment_schedule",
+      "name": "payment_schedule_amount_due_not_null",
+      "type": "n",
+      "definition": "NOT NULL amount_due",
+      "columns": [
+        "amount_due"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment_schedule",
+      "name": "payment_schedule_due_date_not_null",
+      "type": "n",
+      "definition": "NOT NULL due_date",
+      "columns": [
+        "due_date"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment_schedule",
+      "name": "payment_schedule_loan_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (loan_id) REFERENCES loan(loan_id) ON DELETE CASCADE",
+      "columns": [
+        "loan_id"
+      ],
+      "references_table": "loan",
+      "references_columns": [
+        "loan_id"
+      ]
+    },
+    {
+      "table_name": "payment_schedule",
+      "name": "payment_schedule_loan_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL loan_id",
+      "columns": [
+        "loan_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment_schedule",
+      "name": "payment_schedule_loan_id_payment_no_key",
+      "type": "u",
+      "definition": "UNIQUE (loan_id, payment_no)",
+      "columns": [
+        "loan_id",
+        "payment_no"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment_schedule",
+      "name": "payment_schedule_payment_no_check",
+      "type": "c",
+      "definition": "CHECK ((payment_no > 0))",
+      "columns": [
+        "payment_no"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment_schedule",
+      "name": "payment_schedule_payment_no_not_null",
+      "type": "n",
+      "definition": "NOT NULL payment_no",
+      "columns": [
+        "payment_no"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment_schedule",
+      "name": "payment_schedule_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (schedule_id)",
+      "columns": [
+        "schedule_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment_schedule",
+      "name": "payment_schedule_schedule_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL schedule_id",
+      "columns": [
+        "schedule_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "penalty",
+      "name": "penalty_accrued_on_not_null",
+      "type": "n",
+      "definition": "NOT NULL accrued_on",
+      "columns": [
+        "accrued_on"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "penalty",
+      "name": "penalty_amount_check",
+      "type": "c",
+      "definition": "CHECK ((amount > (0)::numeric))",
+      "columns": [
+        "amount"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "penalty",
+      "name": "penalty_amount_not_null",
+      "type": "n",
+      "definition": "NOT NULL amount",
+      "columns": [
+        "amount"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "penalty",
+      "name": "penalty_penalty_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL penalty_id",
+      "columns": [
+        "penalty_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "penalty",
+      "name": "penalty_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (penalty_id)",
+      "columns": [
+        "penalty_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "penalty",
+      "name": "penalty_schedule_id_accrued_on_key",
+      "type": "u",
+      "definition": "UNIQUE (schedule_id, accrued_on)",
+      "columns": [
+        "schedule_id",
+        "accrued_on"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "penalty",
+      "name": "penalty_schedule_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (schedule_id) REFERENCES payment_schedule(schedule_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "schedule_id"
+      ],
+      "references_table": "payment_schedule",
+      "references_columns": [
+        "schedule_id"
+      ]
+    },
+    {
+      "table_name": "penalty",
+      "name": "penalty_schedule_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL schedule_id",
+      "columns": [
+        "schedule_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "penalty",
+      "name": "penalty_status_check",
+      "type": "c",
+      "definition": "CHECK (((status)::text = ANY ((ARRAY['accrued'::character varying, 'waived'::character varying])::text[])))",
+      "columns": [
+        "status"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "penalty",
+      "name": "penalty_status_not_null",
+      "type": "n",
+      "definition": "NOT NULL status",
+      "columns": [
+        "status"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "person",
+      "name": "person_birth_date_check",
+      "type": "c",
+      "definition": "CHECK ((birth_date > '1900-01-01'::date))",
+      "columns": [
+        "birth_date"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "person",
+      "name": "person_birth_date_not_null",
+      "type": "n",
+      "definition": "NOT NULL birth_date",
+      "columns": [
+        "birth_date"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "person",
+      "name": "person_full_name_not_null",
+      "type": "n",
+      "definition": "NOT NULL full_name",
+      "columns": [
+        "full_name"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "person",
+      "name": "person_passport_key",
+      "type": "u",
+      "definition": "UNIQUE (passport)",
+      "columns": [
+        "passport"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "person",
+      "name": "person_passport_not_null",
+      "type": "n",
+      "definition": "NOT NULL passport",
+      "columns": [
+        "passport"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "person",
+      "name": "person_person_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL person_id",
+      "columns": [
+        "person_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "person",
+      "name": "person_phone_key",
+      "type": "u",
+      "definition": "UNIQUE (phone)",
+      "columns": [
+        "phone"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "person",
+      "name": "person_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (person_id)",
+      "columns": [
+        "person_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "product_rate",
+      "name": "product_rate_check",
+      "type": "c",
+      "definition": "CHECK (((valid_to IS NULL) OR (valid_to > valid_from)))",
+      "columns": [
+        "valid_to",
+        "valid_from"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "product_rate",
+      "name": "product_rate_max_rate_check",
+      "type": "c",
+      "definition": "CHECK (((max_rate >= (0)::numeric) AND (max_rate <= (40)::numeric)))",
+      "columns": [
+        "max_rate"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "product_rate",
+      "name": "product_rate_max_rate_not_null",
+      "type": "n",
+      "definition": "NOT NULL max_rate",
+      "columns": [
+        "max_rate"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "product_rate",
+      "name": "product_rate_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (rate_id)",
+      "columns": [
+        "rate_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "product_rate",
+      "name": "product_rate_product_id_daterange_excl",
+      "type": "x",
+      "definition": "EXCLUDE USING gist (product_id WITH =, daterange(valid_from, valid_to, '[)'::text) WITH &&)",
+      "columns": [
+        "product_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "product_rate",
+      "name": "product_rate_product_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (product_id) REFERENCES loan_product(product_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "product_id"
+      ],
+      "references_table": "loan_product",
+      "references_columns": [
+        "product_id"
+      ]
+    },
+    {
+      "table_name": "product_rate",
+      "name": "product_rate_product_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL product_id",
+      "columns": [
+        "product_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "product_rate",
+      "name": "product_rate_rate_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL rate_id",
+      "columns": [
+        "rate_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "product_rate",
+      "name": "product_rate_valid_from_not_null",
+      "type": "n",
+      "definition": "NOT NULL valid_from",
+      "columns": [
+        "valid_from"
+      ],
+      "references_table": null,
+      "references_columns": []
+    }
+  ]
+}

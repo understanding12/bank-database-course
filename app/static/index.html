@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Банк — кредитование и счета</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <main id="login-view" class="auth-layout">
+      <section class="intro">
+        <div class="brand"><span class="brand-mark">Б</span> Банк</div>
+        <div class="intro-copy">
+          <h1>Кредитование<br />и банковский учёт</h1>
+          <p>
+            Оформляйте заявки, управляйте счетами и следите за движением средств
+            в единой системе.
+          </p>
+          <div class="intro-line"></div>
+          <p class="muted-light">Курсовой проект · PostgreSQL</p>
+        </div>
+      </section>
+      <section class="auth-panel">
+        <div class="auth-card">
+          <p class="eyebrow">Личный кабинет</p>
+          <h2 id="auth-heading">Вход в систему</h2>
+          <form id="auth-form">
+            <label
+              >Электронная почта<input
+                type="email"
+                name="email"
+                autocomplete="email"
+                required
+                maxlength="254"
+                placeholder="you@example.com"
+            /></label>
+            <label
+              >Пароль<input
+                type="password"
+                name="password"
+                autocomplete="current-password"
+                required
+                minlength="8"
+                maxlength="128"
+                placeholder="Не менее 8 символов"
+            /></label>
+            <div id="registration-fields" hidden>
+              <label>ФИО<input name="full_name" maxlength="150" /></label>
+              <label
+                >Номер документа<input
+                  name="passport"
+                  minlength="3"
+                  maxlength="20"
+                  placeholder="TEST123456"
+              /></label>
+              <label
+                >Телефон<input
+                  type="tel"
+                  name="phone"
+                  pattern="\+?[0-9]{7,15}"
+                  placeholder="+70000000000"
+              /></label>
+              <label
+                >Дата рождения<input type="date" name="birth_date"
+              /></label>
+            </div>
+            <p id="auth-error" class="error" role="alert" hidden></p>
+            <button type="submit" id="auth-submit" class="primary wide">
+              Войти
+            </button>
+          </form>
+          <button id="auth-toggle" type="button" class="link-button">
+            Создать учётную запись
+          </button>
+          <div class="auth-footer">
+            <a href="/docs" target="_blank" rel="noopener"
+              >Документация API ↗</a
+            ><span id="health-status" class="status-pill"
+              >Проверка соединения</span
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+    <div id="workspace" class="workspace" hidden>
+      <aside class="sidebar">
+        <div class="brand"><span class="brand-mark">Б</span> Банк</div>
+        <nav id="navigation" aria-label="Разделы банка"></nav>
+        <div class="sidebar-footer">
+          <a href="/docs" target="_blank" rel="noopener">API и Swagger ↗</a
+          ><button type="button" id="logout" class="ghost">Выйти</button>
+        </div>
+      </aside>
+      <main class="main-panel">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">
+              Банковская система / <span id="role-name"></span>
+            </p>
+            <h1 id="page-title"></h1>
+          </div>
+          <div class="identity">
+            <span id="user-email"></span
+            ><span id="user-label" class="status-pill"></span>
+          </div>
+        </header>
+        <div id="notice" class="notice" role="status" hidden></div>
+        <section id="content" aria-live="polite"></section>
+      </main>
+    </div>
+    <dialog id="modal">
+      <header>
+        <h2 id="modal-title"></h2>
+        <button
+          id="modal-close"
+          type="button"
+          class="icon-button"
+          aria-label="Закрыть"
+        >
+          ×
+        </button>
+      </header>
+      <div id="modal-content"></div>
+    </dialog>
+  </body>
+</html>

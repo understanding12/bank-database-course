@@ -1,0 +1,12 @@
+.env
+.env.*
+.git
+.venv
+__pycache__
+.pytest_cache
+*.pyc
+*.log
+reports
+docs
+data/performance
+data/*full.sql.gz

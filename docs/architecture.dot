@@ -1,0 +1,15 @@
+digraph architecture {
+ graph [rankdir=TB, bgcolor="white", nodesep=.25, ranksep=.40, fontname="DejaVu Sans", pad=.12];
+ node [shape=box, style="rounded,filled", color="#73888a", fillcolor="#f1f5f4", fontname="DejaVu Sans", fontsize=12, margin=".16,.09"];
+ edge [fontname="DejaVu Sans", fontsize=10, color="#526a6a", arrowsize=.75];
+ browser [label="Браузер\nКлиент • менеджер • администратор • аудитор",fillcolor="#e3f0ef"];
+ subgraph cluster_local {label="Локальные контейнеры Docker Compose"; labeljust=r; color="#91a0a2"; style=rounded; fontname="DejaVu Sans"; fontsize=10;
+ api [label="Приложение Python / FastAPI\nHTTP-маршруты, вход, права и проверка данных",fillcolor="#e5eef7"];
+ db [label="PostgreSQL\nТаблицы, ограничения, процедуры, триггеры, отчёты",fillcolor="#e4f1e7"];
+ init [label="Инициализация\nМиграции и тестовые CSV",fillcolor="#f5eedb"];
+ api -> db [label="SQL / psycopg\nроль bank_app",dir=both]; init -> db [label="роль владельца"];
+ {rank=same;api;init;}
+ }
+ browser -> api [label="HTTP, JSON / Bearer-токен",dir=both];
+ storage [shape=cylinder,label="Постоянный том данных",fillcolor="#f0f0f0"]; db -> storage [dir=both,label="хранение"];
+}

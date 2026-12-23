@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-23",
+  "migration_v2_to_v3": {
+    "files": [
+      "10_auth.sql"
+    ],
+    "preserved_tables": [
+      "client",
+      "loan",
+      "payment",
+      "account"
+    ],
+    "counts": {
+      "client": 4,
+      "loan": 4,
+      "payment": 10,
+      "account": 5
+    },
+    "row_contents_checksum_verified": true,
+    "invariants": {
+      "balanced_operations": 0,
+      "account_balances_match_ledger": 0,
+      "loan_balances_match_payments": 0,
+      "schedule_not_overpaid": 0,
+      "closed_iff_paid": 0,
+      "applications_match_contracts": 0,
+      "schedule_row_count": 0,
+      "no_negative_client_accounts": 0
+    }
+  },
+  "invalid_import": {
+    "rejected_rows": [
+      {
+        "line": 2,
+        "entity": "client",
+        "reason": "Клиент младше 18 лет на дату регистрации"
+      }
+    ],
+    "original_rows_preserved": true
+  },
+  "passed": true
+}

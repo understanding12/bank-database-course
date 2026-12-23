@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-23",
+  "base": "http://127.0.0.1:8000",
+  "checks": {
+    "health_and_openapi": true,
+    "registration_to_issued_loan": {
+      "passed": true,
+      "schedule_items": 12,
+      "total_due": "141600.00"
+    },
+    "payment": {
+      "passed": true,
+      "paid": "1000.00",
+      "remaining": "140600.00"
+    },
+    "transfer_and_rollback": {
+      "passed": true,
+      "source_after": "118900.0",
+      "target_after": "100.00",
+      "error_http": 409
+    },
+    "access_and_analytics": {
+      "passed": true,
+      "analytical_reports": 8,
+      "logout_revoked_session": true
+    }
+  },
+  "passed": true
+}

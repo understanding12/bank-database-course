@@ -1,0 +1,54 @@
+{
+  "isolation": "READ COMMITTED",
+  "unsafe_demo": {
+    "separate_lab_table": true,
+    "connections": [
+      {
+        "backend_pid": 45321,
+        "read_balance": "100",
+        "reported_debit": "80"
+      },
+      {
+        "backend_pid": 45322,
+        "read_balance": "100",
+        "reported_debit": "80"
+      }
+    ],
+    "final_balance": "20",
+    "correct_balance_if_both_debits_committed": "-60",
+    "anomaly": "lost update: two acknowledgements, only one debit represented"
+  },
+  "protected_bank_operation": {
+    "connections": [
+      {
+        "backend_pid": 45324,
+        "committed": true,
+        "sqlstate": null
+      },
+      {
+        "backend_pid": 45325,
+        "committed": false,
+        "sqlstate": "23514",
+        "handling": "transaction rolled back; API maps business conflict to HTTP 409"
+      }
+    ],
+    "balances": [
+      [
+        18,
+        "20.00"
+      ],
+      [
+        19,
+        "80.00"
+      ],
+      [
+        20,
+        "0.00"
+      ]
+    ],
+    "committed": 1,
+    "unbalanced_operations": 0,
+    "mechanism": "account rows locked in account_id order; CHECK rejects negative client balance; atomic rollback"
+  },
+  "passed": true
+}

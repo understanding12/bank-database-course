@@ -1,0 +1,15 @@
+{
+  "schema_version": 2,
+  "profile": "performance",
+  "seed": 20261115,
+  "as_of": "2026-11-15",
+  "clients": 650,
+  "loans": 1800,
+  "vocabulary_sha256": "1876fa7175522d5fffbf842e1be00a2fd90f1c97f9c7a507b636388ff93ea807",
+  "files": {
+    "clients.csv": "d8e3e1be3c282de03950e415ec519866cb63aab0b0871394ab1e47f6e539b9db",
+    "loans.csv": "92ae6ddef9d16afd27432d842806af0b12292ea7c3c136bf14d05b50af730c1a"
+  },
+  "semantics": "load once into a fresh database; refuses existing SYN passports",
+  "money_model": "simple contractual interest, final schedule item corrects rounding"
+}
