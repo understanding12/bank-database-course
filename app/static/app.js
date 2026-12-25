@@ -30,6 +30,9 @@ const labels = {
   product_title: "Тип кредита",
   account_type: "Вид счёта",
   full_name: "ФИО",
+  first_name: "Имя",
+  last_name: "Фамилия",
+  middle_name: "Отчество",
   phone: "Телефон",
   birth_date: "Рождение",
   registered_at: "Регистрация",
@@ -54,7 +57,6 @@ const labels = {
   due_date: "Дата платежа",
   amount_due: "План, ₽",
   amount_paid: "Факт, ₽",
-  payment_id: "Платёж",
   paid_at: "Оплачено",
   operation_id: "Операция",
   entry_id: "Проводка",
@@ -150,6 +152,8 @@ async function api(path, method = "GET", data) {
       ? result.detail
           .map((e) => {
             const name = e.loc.at(-1);
+            if (name === "last_name") return "Укажите фамилию.";
+            if (name === "first_name") return "Укажите имя.";
             if (name === "phone") return "Телефон: +7 или 8 и ещё 10 цифр.";
             if (name === "client_id")
               return "ID клиента должен быть целым положительным числом.";
@@ -186,7 +190,7 @@ function setRegistration(value) {
   $("registration-fields").hidden = !value;
   $("registration-fields")
     .querySelectorAll("input")
-    .forEach((i) => (i.required = value));
+    .forEach((i) => (i.required = value && i.name !== "middle_name"));
   $("auth-heading").textContent = value
     ? "Регистрация клиента"
     : "Вход в систему";
@@ -1022,7 +1026,6 @@ async function loanDetails(row) {
     element("br"),
     element("h3", "Фактические платежи"),
     table(payments, [
-      "payment_id",
       "payment_no",
       "paid_at",
       "amount",
@@ -1101,11 +1104,20 @@ async function renderProducts() {
   p.append(grid);
   return p;
 }
+function nameFields(row = {}) {
+  return [
+    field("last_name", "Фамилия", "text", { value: row.last_name, maxLength: 150 }),
+    field("first_name", "Имя", "text", { value: row.first_name, maxLength: 150 }),
+    field("middle_name", "Отчество (при наличии)", "text", {
+      value: row.middle_name || "", maxLength: 150, required: false,
+    }),
+  ];
+}
 function createClient() {
   formModal(
     "Новый клиент",
     [
-      field("full_name", "ФИО"),
+      ...nameFields(),
       field("passport", "Паспорт (серия и номер)", "text", {
         minLength: 3,
         maxLength: 20,
@@ -1150,7 +1162,7 @@ async function renderClients() {
               formModal(
                 "Данные клиента",
                 [
-                  field("full_name", "ФИО", "text", { value: r.full_name }),
+                  ...nameFields(r),
                   field("phone", "Телефон", "tel", { value: r.phone || "" }),
                 ],
                 (d) => api(`/clients/${r.client_id}`, "PATCH", d),

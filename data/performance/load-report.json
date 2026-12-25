@@ -45,7 +45,7 @@
   "profile": "performance",
   "seed": 20261115,
   "batches": 49,
-  "duration_seconds": 38.388,
+  "duration_seconds": 15.922,
   "rejected_rows": 0,
   "volume_passed": true
 }

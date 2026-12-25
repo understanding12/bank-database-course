@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict yZxdmLIOJjYHcHeKgYQecFnLqspEntwmkkagbWw7Xk8HyfFHFwZqlQvuGvRveyt
+\restrict RV5P7ef5F8Io39kaGlk31kAs9aAaGuQlP0nccpmgdogG2CRPrKJh2GedqMiaHb3
 
 -- Dumped from database version 18.6 (Postgres.app)
 -- Dumped by pg_dump version 18.6 (Postgres.app)
@@ -23,7 +23,7 @@ SET row_security = off;
 -- Name: SCHEMA public; Type: COMMENT; Schema: -; Owner: -
 --
 
-COMMENT ON SCHEMA public IS 'bank-course-v4';
+COMMENT ON SCHEMA public IS 'bank-course-v5';
 
 
 --
@@ -111,16 +111,16 @@ $$;
 
 
 --
--- Name: auth_register(text, text, text, text, text, date); Type: FUNCTION; Schema: public; Owner: -
+-- Name: auth_register(text, text, text, text, text, text, text, date); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.auth_register(p_email text, p_hash text, p_name text, p_passport text, p_phone text, p_birth date) RETURNS bigint
+CREATE FUNCTION public.auth_register(p_email text, p_hash text, p_last text, p_first text, p_middle text, p_passport text, p_phone text, p_birth date) RETURNS bigint
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
     AS $$
 DECLARE new_client integer; new_user bigint;
 BEGIN
-    new_client := create_client(p_name,p_passport,p_phone,p_birth,current_date);
+    new_client := create_client(p_last,p_first,p_middle,p_passport,p_phone,p_birth,current_date);
     INSERT INTO app_user(email,password_hash,role,client_id)
     VALUES(lower(p_email),p_hash,'client',new_client) RETURNING user_id INTO new_user;
     RETURN new_user;
@@ -179,14 +179,18 @@ DECLARE a account%ROWTYPE; b DATE; r DATE; p loan_product%ROWTYPE;
 BEGIN
  SELECT * INTO a FROM account WHERE account_id=NEW.account_id;
  SELECT pr.birth_date,c.registered_at INTO b,r FROM client c JOIN person pr USING(person_id)
- WHERE client_id=NEW.client_id;
+ WHERE client_id=a.client_id;
  SELECT * INTO p FROM loan_product WHERE product_id=NEW.product_id;
- IF a.client_id IS DISTINCT FROM NEW.client_id OR a.account_type IS DISTINCT FROM 'client'
+ IF a.account_type IS DISTINCT FROM 'client'
     OR a.opened_at>NEW.created_at THEN RAISE EXCEPTION 'Счёт не принадлежит клиенту или ещё не открыт'; END IF;
  IF NEW.created_at<r OR EXTRACT(YEAR FROM age(NEW.created_at,b))<p.min_age THEN
     RAISE EXCEPTION 'Дата или возраст клиента не соответствуют продукту'; END IF;
  IF NEW.term_months NOT BETWEEN p.min_term_months AND p.max_term_months THEN
     RAISE EXCEPTION 'Недопустимый срок продукта'; END IF;
+ IF TG_OP='UPDATE' AND (NEW.application_id,NEW.account_id,NEW.created_at)
+    IS DISTINCT FROM (OLD.application_id,OLD.account_id,OLD.created_at) THEN
+    RAISE EXCEPTION 'Нельзя менять номер, счёт или дату заявки';
+ END IF;
  IF TG_OP='UPDATE' AND OLD.status<>'new' AND NEW IS DISTINCT FROM OLD THEN
     RAISE EXCEPTION 'Решение по заявке уже принято'; END IF;
  RETURN NEW;
@@ -202,15 +206,22 @@ CREATE FUNCTION public.check_approved_application() RETURNS trigger
     AS $$
 DECLARE a loan_application%ROWTYPE;
 BEGIN
- IF TG_OP='UPDATE' AND NEW.loan_id<>OLD.loan_id THEN RAISE EXCEPTION 'Номер договора неизменяем'; END IF;
- SELECT * INTO a FROM loan_application WHERE application_id=NEW.application_id;
- IF a.status IS DISTINCT FROM 'approved'
- OR (NEW.client_id,NEW.product_id,NEW.account_id,NEW.amount,NEW.term_months,NEW.employee_id)
-    IS DISTINCT FROM (a.client_id,a.product_id,a.account_id,a.amount,a.term_months,a.decided_by)
- OR NEW.issue_date<a.decided_at THEN RAISE EXCEPTION 'Договор не соответствует одобренной заявке'; END IF;
- IF NEW.rate<0 OR (EXISTS(SELECT 1 FROM loan_product WHERE product_id=NEW.product_id
-    AND product_type='installment') AND NEW.rate<>0) THEN RAISE EXCEPTION 'Ставка рассрочки должна быть нулевой'; END IF;
- RETURN NEW;
+    IF TG_OP='UPDATE' THEN
+        IF (NEW.loan_id,NEW.application_id,NEW.issue_date,NEW.rate)
+           IS DISTINCT FROM (OLD.loan_id,OLD.application_id,OLD.issue_date,OLD.rate) THEN
+            RAISE EXCEPTION 'Номер, заявка, ставка и дата договора неизменяемы';
+        END IF;
+        RETURN NEW;
+    END IF;
+    SELECT * INTO a FROM loan_application WHERE application_id=NEW.application_id FOR UPDATE;
+    IF a.status IS DISTINCT FROM 'approved' OR NEW.issue_date<a.decided_at THEN
+        RAISE EXCEPTION 'Договор не соответствует одобренной заявке';
+    END IF;
+    IF NEW.rate < 0 OR (EXISTS(SELECT FROM loan_product WHERE product_id=a.product_id
+        AND product_type='installment') AND NEW.rate<>0) THEN
+        RAISE EXCEPTION 'Ставка рассрочки должна быть нулевой';
+    END IF;
+    RETURN NEW;
 END $$;
 
 
@@ -241,6 +252,7 @@ CREATE FUNCTION public.check_loan_rules() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE
+    req v_application%ROWTYPE;
     p               loan_product%ROWTYPE;
     v_birth         DATE;
     v_client_person INT;
@@ -252,27 +264,20 @@ DECLARE
     v_acc_client    INT;
     v_acc_type      VARCHAR;
 BEGIN
-    -- при UPDATE проверяем заново только если менялись существенные поля
-    -- (смена статуса не должна упираться, например, в увольнение сотрудника)
-    IF TG_OP = 'UPDATE' AND
-       (NEW.client_id, NEW.employee_id, NEW.product_id, NEW.account_id,
-        NEW.amount, NEW.rate, NEW.term_months, NEW.issue_date)
-       IS NOT DISTINCT FROM
-       (OLD.client_id, OLD.employee_id, OLD.product_id, OLD.account_id,
-        OLD.amount, OLD.rate, OLD.term_months, OLD.issue_date) THEN
-        RETURN NEW;
-    END IF;
+    IF TG_OP='UPDATE' THEN RETURN NEW; END IF;
+    SELECT * INTO req FROM v_application WHERE application_id=NEW.application_id;
+    IF req.status IS DISTINCT FROM 'approved' THEN RAISE EXCEPTION 'Требуется одобренная заявка'; END IF;
 
-    SELECT * INTO p FROM loan_product WHERE product_id = NEW.product_id;
+    SELECT * INTO p FROM loan_product WHERE product_id = req.product_id;
 
     SELECT pr.birth_date, pr.person_id, c.registered_at
       INTO v_birth, v_client_person, v_registered
       FROM client c JOIN person pr ON pr.person_id = c.person_id
-     WHERE c.client_id = NEW.client_id;
+     WHERE c.client_id = req.client_id;
 
     SELECT e.person_id, e.hired_at, e.fired_at
       INTO v_emp_person, v_hired, v_fired
-      FROM employee e WHERE e.employee_id = NEW.employee_id;
+      FROM employee e WHERE e.employee_id = req.decided_by;
 
     -- возраст на дату выдачи
     IF EXTRACT(YEAR FROM age(NEW.issue_date, v_birth)) < p.min_age THEN
@@ -280,19 +285,19 @@ BEGIN
     END IF;
 
     -- срок по справочнику
-    IF NEW.term_months < p.min_term_months OR NEW.term_months > p.max_term_months THEN
+    IF req.term_months < p.min_term_months OR req.term_months > p.max_term_months THEN
         RAISE EXCEPTION 'Срок % мес. вне допустимого диапазона % - % мес.',
-            NEW.term_months, p.min_term_months, p.max_term_months;
+            req.term_months, p.min_term_months, p.max_term_months;
     END IF;
 
     -- ставка не выше предельной, действовавшей на дату договора
     SELECT r.max_rate INTO v_max_rate
       FROM product_rate r
-     WHERE r.product_id = NEW.product_id
+     WHERE r.product_id = req.product_id
        AND r.valid_from <= NEW.issue_date
        AND (r.valid_to IS NULL OR r.valid_to > NEW.issue_date);
     IF v_max_rate IS NULL THEN
-        RAISE EXCEPTION 'Для продукта % нет действующей ставки на %', NEW.product_id, NEW.issue_date;
+        RAISE EXCEPTION 'Для продукта % нет действующей ставки на %', req.product_id, NEW.issue_date;
     END IF;
     IF NEW.rate > v_max_rate THEN
         RAISE EXCEPTION 'Ставка % выше предельной % на дату %', NEW.rate, v_max_rate, NEW.issue_date;
@@ -305,7 +310,7 @@ BEGIN
 
     -- сотрудник работает в банке на дату договора
     IF v_hired > NEW.issue_date OR (v_fired IS NOT NULL AND v_fired <= NEW.issue_date) THEN
-        RAISE EXCEPTION 'Сотрудник % не работал в банке на дату %', NEW.employee_id, NEW.issue_date;
+        RAISE EXCEPTION 'Сотрудник % не работал в банке на дату %', req.decided_by, NEW.issue_date;
     END IF;
 
     -- нельзя взять кредит до регистрации в банке
@@ -315,9 +320,9 @@ BEGIN
 
     -- счёт зачисления принадлежит этому клиенту
     SELECT a.client_id, a.account_type INTO v_acc_client, v_acc_type
-      FROM account a WHERE a.account_id = NEW.account_id;
-    IF v_acc_type IS DISTINCT FROM 'client' OR v_acc_client IS DISTINCT FROM NEW.client_id THEN
-        RAISE EXCEPTION 'Счёт % не принадлежит клиенту %', NEW.account_id, NEW.client_id;
+      FROM account a WHERE a.account_id = req.account_id;
+    IF v_acc_type IS DISTINCT FROM 'client' OR v_acc_client IS DISTINCT FROM req.client_id THEN
+        RAISE EXCEPTION 'Счёт % не принадлежит клиенту %', req.account_id, req.client_id;
     END IF;
 
     RETURN NEW;
@@ -383,7 +388,7 @@ BEGIN
     END IF;
     IF kind = 'mortgage' AND EXISTS (
         SELECT 1 FROM client c JOIN person p USING (person_id)
-        WHERE c.client_id = NEW.client_id
+        WHERE c.client_id = (SELECT client_id FROM account WHERE account_id=NEW.account_id)
           AND EXTRACT(YEAR FROM age(NEW.created_at, p.birth_date)) > 55
     ) THEN
         RAISE EXCEPTION 'Ипотека недоступна клиентам старше 55 лет';
@@ -393,17 +398,17 @@ END $$;
 
 
 --
--- Name: create_client(text, text, text, date, date); Type: FUNCTION; Schema: public; Owner: -
+-- Name: create_client(text, text, text, text, text, date, date); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.create_client(p_name text, p_passport text, p_phone text, p_birth date, p_registered date) RETURNS integer
+CREATE FUNCTION public.create_client(p_last text, p_first text, p_middle text, p_passport text, p_phone text, p_birth date, p_registered date) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
     AS $$
 DECLARE person INT; id INT;
 BEGIN
- IF length(trim(p_name))=0 OR length(trim(p_passport))=0 THEN RAISE EXCEPTION 'Пустые данные'; END IF;
- INSERT INTO person(full_name,passport,phone,birth_date) VALUES(p_name,p_passport,p_phone,p_birth) RETURNING person_id INTO person;
+ IF length(trim(p_last))=0 OR length(trim(p_first))=0 OR length(trim(p_passport))=0 THEN RAISE EXCEPTION 'Пустые данные'; END IF;
+ INSERT INTO person(last_name,first_name,middle_name,passport,phone,birth_date) VALUES(trim(p_last),trim(p_first),nullif(trim(p_middle),''),p_passport,p_phone,p_birth) RETURNING person_id INTO person;
  INSERT INTO client(person_id,registered_at) VALUES(person,p_registered) RETURNING client_id INTO id;
  RETURN id;
 END $$;
@@ -417,9 +422,9 @@ CREATE FUNCTION public.decide_application(p_id integer, p_employee integer, p_ap
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
     AS $$
-DECLARE a loan_application%ROWTYPE;
+DECLARE a v_application%ROWTYPE;
 BEGIN
- SELECT * INTO a FROM loan_application WHERE application_id=p_id FOR UPDATE;
+ SELECT * INTO a FROM v_application WHERE application_id=p_id FOR UPDATE;
  IF NOT FOUND OR a.status<>'new' THEN RAISE EXCEPTION 'Новая заявка не найдена'; END IF;
  IF NOT EXISTS(SELECT 1 FROM employee WHERE employee_id=p_employee AND hired_at<=p_on
  AND (fired_at IS NULL OR fired_at>p_on)) THEN RAISE EXCEPTION 'Сотрудник не работает на дату решения'; END IF;
@@ -506,7 +511,7 @@ CREATE FUNCTION public.generate_schedule(p_loan_id integer) RETURNS void
  THEN ROUND(l.amount*(1+l.rate/100*l.term_months/12.0),2)
       -ROUND(l.amount*(1+l.rate/100*l.term_months/12.0)/l.term_months,2)*(l.term_months-1)
  ELSE ROUND(l.amount*(1+l.rate/100*l.term_months/12.0)/l.term_months,2) END
- FROM loan l CROSS JOIN LATERAL generate_series(1,l.term_months) n
+ FROM v_contract l CROSS JOIN LATERAL generate_series(1,l.term_months) n
  WHERE l.loan_id=p_loan_id;
 $$;
 
@@ -520,14 +525,13 @@ CREATE FUNCTION public.issue_loan(p_client_id integer, p_employee_id integer, p_
     AS $$
 DECLARE id INT; app INT; bank_id INT;
 BEGIN
- SELECT application_id INTO app FROM loan_application a WHERE a.status='approved'
+ SELECT application_id INTO app FROM v_application a WHERE a.status='approved'
  AND (a.client_id,a.decided_by,a.product_id,a.account_id,a.amount,a.term_months)
    =(p_client_id,p_employee_id,p_product_id,p_account_id,p_amount,p_term_months)
  AND a.decided_at<=p_issue_date AND NOT EXISTS(SELECT 1 FROM loan l WHERE l.application_id=a.application_id)
- ORDER BY application_id LIMIT 1 FOR UPDATE;
+ ORDER BY application_id LIMIT 1 FOR UPDATE OF a;
  IF app IS NULL THEN RAISE EXCEPTION 'Нет подходящей одобренной заявки'; END IF;
- INSERT INTO loan(application_id,client_id,employee_id,product_id,account_id,amount,rate,term_months,issue_date)
- VALUES(app,p_client_id,p_employee_id,p_product_id,p_account_id,p_amount,p_rate,p_term_months,p_issue_date)
+ INSERT INTO loan(application_id,rate,issue_date) VALUES(app,p_rate,p_issue_date)
  RETURNING loan_id INTO id;
  PERFORM generate_schedule(id);
  INSERT INTO loan_balance SELECT id,SUM(amount_due),0 FROM payment_schedule WHERE loan_id=id;
@@ -545,11 +549,11 @@ CREATE PROCEDURE public.make_payment(IN p_loan_id integer, IN p_amount numeric, 
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
     AS $$
-DECLARE b loan_balance%ROWTYPE; l loan%ROWTYPE; s RECORD; op BIGINT; bank_id INT;
+DECLARE b loan_balance%ROWTYPE; l v_contract%ROWTYPE; s RECORD; op BIGINT; bank_id INT;
 BEGIN
  SELECT * INTO b FROM loan_balance WHERE loan_id=p_loan_id FOR UPDATE;
  IF NOT FOUND OR b.paid>=b.total_due THEN RAISE EXCEPTION 'Договор отсутствует или уже погашен'; END IF;
- SELECT * INTO l FROM loan WHERE loan_id=p_loan_id;
+ SELECT * INTO l FROM v_contract WHERE loan_id=p_loan_id;
  IF p_paid_at<l.issue_date THEN RAISE EXCEPTION 'Платёж раньше выдачи'; END IF;
  IF EXISTS(SELECT 1 FROM payment p JOIN payment_schedule sch USING(schedule_id)
  WHERE sch.loan_id=p_loan_id AND p.paid_at>p_paid_at) THEN RAISE EXCEPTION 'Платежи вносятся хронологически'; END IF;
@@ -645,6 +649,21 @@ $$;
 
 
 --
+-- Name: protect_account_owner(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.protect_account_owner() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF NEW.client_id IS DISTINCT FROM OLD.client_id OR NEW.account_type <> OLD.account_type THEN
+        RAISE EXCEPTION 'Владелец и тип счёта неизменяемы';
+    END IF;
+    RETURN NEW;
+END $$;
+
+
+--
 -- Name: refresh_analytics(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -725,8 +744,8 @@ CREATE FUNCTION public.report_portfolio(p_as_of date) RETURNS TABLE(product_id i
  ), balances AS (
  SELECT l.loan_id,l.product_id,l.amount,SUM(s.amount_due-COALESCE(p.paid,0)) AS remaining,
  BOOL_OR(s.due_date<p_as_of AND s.amount_due>COALESCE(p.paid,0)) AS late
- FROM loan l JOIN payment_schedule s USING(loan_id) LEFT JOIN paid_items p USING(schedule_id)
- WHERE l.issue_date<=p_as_of GROUP BY l.loan_id
+ FROM v_contract l JOIN payment_schedule s USING(loan_id) LEFT JOIN paid_items p USING(schedule_id)
+ WHERE l.issue_date<=p_as_of GROUP BY l.loan_id,l.product_id,l.amount
  ), totals AS (
  SELECT product_id,COUNT(*) AS n,SUM(amount) principal,SUM(remaining) remaining,
  COUNT(*) FILTER(WHERE late) AS overdue FROM balances GROUP BY product_id)
@@ -746,7 +765,7 @@ CREATE FUNCTION public.run_daily(p_on date DEFAULT CURRENT_DATE) RETURNS jsonb
     AS $$
 DECLARE lrec RECORD; srec RECORD; remaining_cash NUMERIC; failures INT:=0; payments INT:=0; pen INT; overdue INT;
 BEGIN
- FOR lrec IN SELECT DISTINCT l.loan_id,l.account_id FROM loan l JOIN v_schedule_status v USING(loan_id)
+ FOR lrec IN SELECT DISTINCT l.loan_id,l.account_id FROM v_contract l JOIN v_schedule_status v USING(loan_id)
  WHERE l.status<>'closed' AND v.due_date<=p_on AND v.remaining>0 ORDER BY l.loan_id LOOP
  BEGIN
   SELECT balance INTO remaining_cash FROM account WHERE account_id=lrec.account_id;
@@ -773,8 +792,12 @@ CREATE FUNCTION public.submit_application(p_client integer, p_product integer, p
     AS $$
 DECLARE id INT;
 BEGIN
- INSERT INTO loan_application(client_id,product_id,account_id,amount,term_months,created_at)
- VALUES(p_client,p_product,p_account,p_amount,p_term,p_on) RETURNING application_id INTO id;
+ IF NOT EXISTS(SELECT FROM account WHERE account_id=p_account AND client_id=p_client
+      AND account_type='client' FOR KEY SHARE) THEN
+    RAISE EXCEPTION 'Счёт не принадлежит клиенту';
+ END IF;
+ INSERT INTO loan_application(product_id,account_id,amount,term_months,created_at)
+ VALUES(p_product,p_account,p_amount,p_term,p_on) RETURNING application_id INTO id;
  RETURN id;
 END $$;
 
@@ -823,15 +846,15 @@ END $$;
 
 
 --
--- Name: update_client(integer, text, text); Type: FUNCTION; Schema: public; Owner: -
+-- Name: update_client(integer, text, text, text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.update_client(p_id integer, p_name text, p_phone text) RETURNS void
+CREATE FUNCTION public.update_client(p_id integer, p_last text, p_first text, p_middle text, p_phone text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
     AS $$
 BEGIN
- UPDATE person SET full_name=p_name,phone=p_phone WHERE person_id=(SELECT person_id FROM client WHERE client_id=p_id);
+ UPDATE person SET last_name=trim(p_last),first_name=trim(p_first),middle_name=nullif(trim(p_middle),''),phone=p_phone WHERE person_id=(SELECT person_id FROM client WHERE client_id=p_id);
  IF NOT FOUND THEN RAISE EXCEPTION 'Клиент не найден'; END IF;
 END $$;
 
@@ -1095,20 +1118,12 @@ ALTER SEQUENCE public.ledger_entry_entry_id_seq OWNED BY public.ledger_entry.ent
 
 CREATE TABLE public.loan (
     loan_id integer NOT NULL,
-    client_id integer NOT NULL,
-    employee_id integer NOT NULL,
-    amount numeric(14,2) NOT NULL,
     rate numeric(5,2) NOT NULL,
-    term_months integer NOT NULL,
     issue_date date DEFAULT CURRENT_DATE NOT NULL,
     status character varying(10) DEFAULT 'active'::character varying NOT NULL,
-    product_id integer NOT NULL,
-    account_id integer NOT NULL,
     application_id integer NOT NULL,
-    CONSTRAINT loan_amount_check CHECK ((amount > (0)::numeric)),
     CONSTRAINT loan_rate_check CHECK (((rate >= (0)::numeric) AND (rate <= (40)::numeric))),
-    CONSTRAINT loan_status_check CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'overdue'::character varying, 'closed'::character varying])::text[]))),
-    CONSTRAINT loan_term_months_check CHECK ((term_months >= 6))
+    CONSTRAINT loan_status_check CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'overdue'::character varying, 'closed'::character varying])::text[])))
 );
 
 
@@ -1118,7 +1133,6 @@ CREATE TABLE public.loan (
 
 CREATE TABLE public.loan_application (
     application_id integer NOT NULL,
-    client_id integer NOT NULL,
     product_id integer NOT NULL,
     account_id integer NOT NULL,
     amount numeric(14,2) NOT NULL,
@@ -1245,7 +1259,6 @@ ALTER SEQUENCE public.loan_product_product_id_seq OWNED BY public.loan_product.p
 --
 
 CREATE TABLE public.payment (
-    payment_id integer NOT NULL,
     schedule_id integer NOT NULL,
     paid_at date DEFAULT CURRENT_DATE NOT NULL,
     amount numeric(14,2) NOT NULL,
@@ -1270,6 +1283,46 @@ CREATE TABLE public.payment_schedule (
 
 
 --
+-- Name: v_application; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.v_application AS
+ SELECT a.application_id,
+    a.product_id,
+    a.account_id,
+    a.amount,
+    a.term_months,
+    a.status,
+    a.created_at,
+    a.decided_at,
+    a.decided_by,
+    a.rejection_reason,
+    c.client_id
+   FROM (public.loan_application a
+     JOIN public.account c USING (account_id));
+
+
+--
+-- Name: v_contract; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.v_contract AS
+ SELECT l.loan_id,
+    l.application_id,
+    l.issue_date,
+    l.rate,
+    l.status,
+    a.client_id,
+    a.decided_by AS employee_id,
+    a.product_id,
+    a.account_id,
+    a.amount,
+    a.term_months
+   FROM (public.loan l
+     JOIN public.v_application a USING (application_id));
+
+
+--
 -- Name: mv_monthly_cashflow; Type: MATERIALIZED VIEW; Schema: public; Owner: -
 --
 
@@ -1280,29 +1333,9 @@ CREATE MATERIALIZED VIEW public.mv_monthly_cashflow AS
     sum(p.amount) AS amount
    FROM ((public.payment p
      JOIN public.payment_schedule s USING (schedule_id))
-     JOIN public.loan l USING (loan_id))
+     JOIN public.v_contract l USING (loan_id))
   GROUP BY ((date_trunc('month'::text, (p.paid_at)::timestamp with time zone))::date), l.product_id
   WITH NO DATA;
-
-
---
--- Name: payment_payment_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.payment_payment_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: payment_payment_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.payment_payment_id_seq OWNED BY public.payment.payment_id;
 
 
 --
@@ -1330,7 +1363,6 @@ ALTER SEQUENCE public.payment_schedule_schedule_id_seq OWNED BY public.payment_s
 --
 
 CREATE TABLE public.penalty (
-    penalty_id bigint NOT NULL,
     schedule_id integer NOT NULL,
     accrued_on date NOT NULL,
     amount numeric(14,2) NOT NULL,
@@ -1341,36 +1373,22 @@ CREATE TABLE public.penalty (
 
 
 --
--- Name: penalty_penalty_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.penalty_penalty_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: penalty_penalty_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.penalty_penalty_id_seq OWNED BY public.penalty.penalty_id;
-
-
---
 -- Name: person; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.person (
     person_id integer NOT NULL,
-    full_name character varying(150) NOT NULL,
     passport character varying(20) NOT NULL,
     phone character varying(20),
     birth_date date NOT NULL,
+    last_name text NOT NULL,
+    first_name text NOT NULL,
+    middle_name text,
+    CONSTRAINT given_name_present CHECK (((length(btrim(first_name)) >= 1) AND (length(btrim(first_name)) <= 150))),
+    CONSTRAINT patronymic_present CHECK (((length(btrim(middle_name)) >= 1) AND (length(btrim(middle_name)) <= 150))),
     CONSTRAINT person_birth_date_check CHECK ((birth_date > '1900-01-01'::date)),
-    CONSTRAINT person_phone_11 CHECK (((phone)::text ~ '^(\+7|8)[0-9]{10}$'::text))
+    CONSTRAINT person_phone_11 CHECK (((phone)::text ~ '^(\+7|8)[0-9]{10}$'::text)),
+    CONSTRAINT surname_present CHECK (((length(btrim(last_name)) >= 1) AND (length(btrim(last_name)) <= 150)))
 );
 
 
@@ -1430,6 +1448,21 @@ ALTER SEQUENCE public.product_rate_rate_id_seq OWNED BY public.product_rate.rate
 
 
 --
+-- Name: v_person; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.v_person AS
+ SELECT person_id,
+    last_name,
+    first_name,
+    middle_name,
+    phone,
+    birth_date,
+    concat_ws(' '::text, last_name, first_name, middle_name) AS full_name
+   FROM public.person p;
+
+
+--
 -- Name: report_clients_without_loans; Type: VIEW; Schema: public; Owner: -
 --
 
@@ -1438,10 +1471,10 @@ CREATE VIEW public.report_clients_without_loans AS
     p.full_name,
     count(a.account_id) AS account_count
    FROM ((public.client c
-     JOIN public.person p USING (person_id))
+     JOIN public.v_person p USING (person_id))
      LEFT JOIN public.account a USING (client_id))
   WHERE (NOT (EXISTS ( SELECT 1
-           FROM public.loan l
+           FROM public.v_contract l
           WHERE (l.client_id = c.client_id))))
   GROUP BY c.client_id, p.full_name;
 
@@ -1462,11 +1495,11 @@ CREATE VIEW public.report_contracts AS
     l.status,
     l.issue_date,
     (b.total_due - b.paid) AS remaining
-   FROM ((((((public.loan l
+   FROM ((((((public.v_contract l
      JOIN public.client c USING (client_id))
-     JOIN public.person p USING (person_id))
+     JOIN public.v_person p USING (person_id))
      JOIN public.employee e ON ((e.employee_id = l.employee_id)))
-     JOIN public.person ep ON ((ep.person_id = e.person_id)))
+     JOIN public.v_person ep ON ((ep.person_id = e.person_id)))
      JOIN public.loan_product pr ON ((pr.product_id = l.product_id)))
      JOIN public.loan_balance b ON ((b.loan_id = l.loan_id)));
 
@@ -1480,7 +1513,7 @@ CREATE VIEW public.report_employee_rank AS
     count(*) AS contracts,
     sum(amount) AS principal,
     rank() OVER (ORDER BY (sum(amount)) DESC) AS "position"
-   FROM public.loan
+   FROM public.v_contract
   GROUP BY employee_id;
 
 
@@ -1490,13 +1523,13 @@ CREATE VIEW public.report_employee_rank AS
 
 CREATE VIEW public.report_payment_running AS
  SELECT l.client_id,
-    p.payment_id,
+    p.operation_id,
     p.paid_at,
     p.amount,
-    sum(p.amount) OVER (PARTITION BY l.client_id ORDER BY p.paid_at, p.payment_id ROWS UNBOUNDED PRECEDING) AS running_total
+    sum(p.amount) OVER (PARTITION BY l.client_id ORDER BY p.paid_at, p.operation_id ROWS UNBOUNDED PRECEDING) AS running_total
    FROM ((public.payment p
      JOIN public.payment_schedule s USING (schedule_id))
-     JOIN public.loan l USING (loan_id));
+     JOIN public.v_contract l USING (loan_id));
 
 
 --
@@ -1507,7 +1540,7 @@ CREATE VIEW public.report_repeat_borrowers AS
  SELECT client_id,
     count(*) AS contracts,
     sum(amount) AS principal
-   FROM public.loan
+   FROM public.v_contract
   GROUP BY client_id
  HAVING (count(*) >= 2);
 
@@ -1520,7 +1553,7 @@ CREATE VIEW public.report_unpaid_contracts AS
  SELECT loan_id,
     amount,
     client_id
-   FROM public.loan l
+   FROM public.v_contract l
   WHERE (NOT (EXISTS ( SELECT 1
            FROM (public.payment p
              JOIN public.payment_schedule s USING (schedule_id))
@@ -1626,24 +1659,10 @@ ALTER TABLE ONLY public.loan_product ALTER COLUMN product_id SET DEFAULT nextval
 
 
 --
--- Name: payment payment_id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.payment ALTER COLUMN payment_id SET DEFAULT nextval('public.payment_payment_id_seq'::regclass);
-
-
---
 -- Name: payment_schedule schedule_id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.payment_schedule ALTER COLUMN schedule_id SET DEFAULT nextval('public.payment_schedule_schedule_id_seq'::regclass);
-
-
---
--- Name: penalty penalty_id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.penalty ALTER COLUMN penalty_id SET DEFAULT nextval('public.penalty_penalty_id_seq'::regclass);
 
 
 --
@@ -1829,19 +1848,11 @@ ALTER TABLE ONLY public.loan_product
 
 
 --
--- Name: payment payment_operation_id_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.payment
-    ADD CONSTRAINT payment_operation_id_key UNIQUE (operation_id);
-
-
---
 -- Name: payment payment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.payment
-    ADD CONSTRAINT payment_pkey PRIMARY KEY (payment_id);
+    ADD CONSTRAINT payment_pkey PRIMARY KEY (operation_id);
 
 
 --
@@ -1865,15 +1876,7 @@ ALTER TABLE ONLY public.payment_schedule
 --
 
 ALTER TABLE ONLY public.penalty
-    ADD CONSTRAINT penalty_pkey PRIMARY KEY (penalty_id);
-
-
---
--- Name: penalty penalty_schedule_id_accrued_on_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.penalty
-    ADD CONSTRAINT penalty_schedule_id_accrued_on_key UNIQUE (schedule_id, accrued_on);
+    ADD CONSTRAINT penalty_pkey PRIMARY KEY (schedule_id, accrued_on);
 
 
 --
@@ -1917,6 +1920,13 @@ ALTER TABLE ONLY public.product_rate
 
 
 --
+-- Name: idx_application_account_recent; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_application_account_recent ON public.loan_application USING btree (account_id, created_at DESC, application_id DESC);
+
+
+--
 -- Name: idx_ledger_account_recent; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1928,13 +1938,6 @@ CREATE INDEX idx_ledger_account_recent ON public.ledger_entry USING btree (accou
 --
 
 CREATE INDEX idx_ledger_operation ON public.ledger_entry USING btree (operation_id);
-
-
---
--- Name: idx_loan_client_date; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_loan_client_date ON public.loan USING btree (client_id, issue_date DESC, loan_id DESC);
 
 
 --
@@ -1996,10 +1999,10 @@ CREATE OR REPLACE VIEW public.v_loan_summary AS
     b.paid,
     (b.total_due - b.paid) AS remaining,
     count(s.schedule_id) FILTER (WHERE (s.remaining > (0)::numeric)) AS unpaid_items
-   FROM ((public.loan l
+   FROM ((public.v_contract l
      JOIN public.loan_balance b USING (loan_id))
      LEFT JOIN public.v_schedule_status s USING (loan_id))
-  GROUP BY l.loan_id, b.loan_id;
+  GROUP BY l.loan_id, l.client_id, l.employee_id, l.product_id, l.account_id, l.issue_date, l.status, l.amount, b.loan_id;
 
 
 --
@@ -2017,6 +2020,13 @@ CREATE OR REPLACE VIEW public.v_schedule_status AS
    FROM (public.payment_schedule s
      LEFT JOIN public.payment p ON ((p.schedule_id = s.schedule_id)))
   GROUP BY s.schedule_id;
+
+
+--
+-- Name: account trg_account_owner; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER trg_account_owner BEFORE UPDATE OF client_id, account_type ON public.account FOR EACH ROW EXECUTE FUNCTION public.protect_account_owner();
 
 
 --
@@ -2169,27 +2179,11 @@ ALTER TABLE ONLY public.ledger_entry
 
 
 --
--- Name: loan loan_account_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.loan
-    ADD CONSTRAINT loan_account_id_fkey FOREIGN KEY (account_id) REFERENCES public.account(account_id) ON UPDATE RESTRICT ON DELETE RESTRICT;
-
-
---
 -- Name: loan_application loan_application_account_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.loan_application
     ADD CONSTRAINT loan_application_account_id_fkey FOREIGN KEY (account_id) REFERENCES public.account(account_id) ON UPDATE RESTRICT ON DELETE RESTRICT;
-
-
---
--- Name: loan_application loan_application_client_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.loan_application
-    ADD CONSTRAINT loan_application_client_id_fkey FOREIGN KEY (client_id) REFERENCES public.client(client_id) ON UPDATE RESTRICT ON DELETE RESTRICT;
 
 
 --
@@ -2241,30 +2235,6 @@ ALTER TABLE ONLY public.loan_borrower
 
 
 --
--- Name: loan loan_client_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.loan
-    ADD CONSTRAINT loan_client_id_fkey FOREIGN KEY (client_id) REFERENCES public.client(client_id) ON DELETE RESTRICT;
-
-
---
--- Name: loan loan_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.loan
-    ADD CONSTRAINT loan_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES public.employee(employee_id) ON DELETE RESTRICT;
-
-
---
--- Name: loan loan_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.loan
-    ADD CONSTRAINT loan_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.loan_product(product_id) ON UPDATE RESTRICT ON DELETE RESTRICT;
-
-
---
 -- Name: payment payment_operation_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2308,5 +2278,5 @@ ALTER TABLE ONLY public.product_rate
 -- PostgreSQL database dump complete
 --
 
-\unrestrict yZxdmLIOJjYHcHeKgYQecFnLqspEntwmkkagbWw7Xk8HyfFHFwZqlQvuGvRveyt
+\unrestrict RV5P7ef5F8Io39kaGlk31kAs9aAaGuQlP0nccpmgdogG2CRPrKJh2GedqMiaHb3
 

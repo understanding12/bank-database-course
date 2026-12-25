@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Банк — кредитование и счета</title>
     <link rel="stylesheet" href="/static/style.css" />
-    <script defer src="/static/app.js"></script>
+    <script defer src="/static/app.js?v=5"></script>
   </head>
   <body>
     <main id="login-view" class="auth-layout">
@@ -46,7 +46,9 @@
                 placeholder="Не менее 8 символов"
             /></label>
             <div id="registration-fields" hidden>
-              <label>ФИО<input name="full_name" maxlength="150" /></label>
+              <label>Фамилия<input name="last_name" maxlength="150" autocomplete="family-name" /></label>
+              <label>Имя<input name="first_name" maxlength="150" autocomplete="given-name" /></label>
+              <label>Отчество (при наличии)<input name="middle_name" maxlength="150" autocomplete="additional-name" /></label>
               <label
                 >Паспорт (серия и номер)<input
                   name="passport"

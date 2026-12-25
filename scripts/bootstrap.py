@@ -19,6 +19,9 @@ AUTH = ["10_auth.sql"]
 RULES = ["11_reject_reason.sql"]
 
 
+NORMALIZATION = ["12_normalization.sql"]
+
+
 def bootstrap(dsn, upgrade=False):
     with psycopg.connect(dsn, autocommit=True) as connection:
         connection.execute("SET TIME ZONE 'Europe/Moscow'")
@@ -39,17 +42,19 @@ def bootstrap(dsn, upgrade=False):
                 "База не пуста. Используйте --upgrade только для резервной копии известной схемы."
             )
         if not existing:
-            files = INITIAL + EXTENSION + AUTH + RULES
+            files = INITIAL + EXTENSION + AUTH + RULES + NORMALIZATION
         elif version == "bank-course-v2":
-            files = AUTH + RULES
+            files = AUTH + RULES + NORMALIZATION
         elif version == "bank-course-v3":
-            files = RULES
+            files = RULES + NORMALIZATION
         elif version == "bank-course-v4":
+            files = NORMALIZATION
+        elif version == "bank-course-v5":
             files = []
         elif connection.execute(
             "SELECT to_regclass('loan_balance'),to_regclass('loan_application')"
         ).fetchone() == ("loan_balance", None):
-            files = EXTENSION + AUTH + RULES
+            files = EXTENSION + AUTH + RULES + NORMALIZATION
         else:
             raise RuntimeError(
                 "Неизвестная или частично установленная схема. Проверьте копию перед миграцией."

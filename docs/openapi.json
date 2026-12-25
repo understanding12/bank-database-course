@@ -3,7 +3,7 @@
   "info": {
     "title": "Банковская система кредитования",
     "description": "Банковское кредитование с простыми процентами. Операционные даты определяет PostgreSQL.",
-    "version": "4.0.0"
+    "version": "5.0.0"
   },
   "paths": {
     "/auth/register": {
@@ -2140,11 +2140,30 @@
       },
       "ClientCreate": {
         "properties": {
-          "full_name": {
+          "last_name": {
             "type": "string",
             "maxLength": 150,
             "minLength": 1,
-            "title": "Full Name"
+            "title": "Last Name"
+          },
+          "first_name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "First Name"
+          },
+          "middle_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle Name"
           },
           "passport": {
             "type": "string",
@@ -2173,7 +2192,8 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "full_name",
+          "last_name",
+          "first_name",
           "passport",
           "phone",
           "birth_date"
@@ -2182,11 +2202,30 @@
       },
       "ClientUpdate": {
         "properties": {
-          "full_name": {
+          "last_name": {
             "type": "string",
             "maxLength": 150,
             "minLength": 1,
-            "title": "Full Name"
+            "title": "Last Name"
+          },
+          "first_name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "First Name"
+          },
+          "middle_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle Name"
           },
           "phone": {
             "type": "string",
@@ -2197,7 +2236,8 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "full_name",
+          "last_name",
+          "first_name",
           "phone"
         ],
         "title": "ClientUpdate"
@@ -2348,6 +2388,31 @@
       },
       "Register": {
         "properties": {
+          "last_name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Last Name"
+          },
+          "first_name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "First Name"
+          },
+          "middle_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle Name"
+          },
           "email": {
             "type": "string",
             "maxLength": 254,
@@ -2359,12 +2424,6 @@
             "maxLength": 128,
             "minLength": 8,
             "title": "Password"
-          },
-          "full_name": {
-            "type": "string",
-            "maxLength": 150,
-            "minLength": 1,
-            "title": "Full Name"
           },
           "passport": {
             "type": "string",
@@ -2386,9 +2445,10 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "last_name",
+          "first_name",
           "email",
           "password",
-          "full_name",
           "passport",
           "phone",
           "birth_date"

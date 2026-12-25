@@ -7,7 +7,7 @@
   "loans": 90,
   "vocabulary_sha256": "1876fa7175522d5fffbf842e1be00a2fd90f1c97f9c7a507b636388ff93ea807",
   "files": {
-    "clients.csv": "5ff034760ce066ae1561e33ac61a566c5e6510a35acfbe906fb42bc9cad542ac",
+    "clients.csv": "e040924a246b2dbd201de37ffead0905a735c5f8c38a4aeb61331ca950f36dfd",
     "loans.csv": "63a108ba59b319b8a25999da9ef48d8037e4cab28c0da90b9ec658031f75b396"
   },
   "semantics": "load once into a fresh database; refuses existing SYN passports",

@@ -55,7 +55,8 @@ def run(base, password):
         {
             "email": email,
             "password": customer_password,
-            "full_name": "Проверка сквозного сценария",
+            "last_name": "Проверкин",
+            "first_name": "Иван",
             "passport": "SMOKE" + uid,
             "phone": "+76" + f"{int(uid, 16):09d}"[-9:],
             "birth_date": "1985-01-01",

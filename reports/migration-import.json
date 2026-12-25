@@ -1,9 +1,10 @@
 {
   "date": "2026-12-25",
-  "migration_v2_to_v4": {
+  "migration_v2_to_v5": {
     "files": [
       "10_auth.sql",
-      "11_reject_reason.sql"
+      "11_reject_reason.sql",
+      "12_normalization.sql"
     ],
     "preserved_tables": [
       "client",

@@ -22,7 +22,7 @@ def initialize(dsn, profile="demo"):
         existing = connection.execute(
             "SELECT count(*) FROM pg_tables WHERE schemaname='public'"
         ).fetchone()[0]
-    if version != "bank-course-v4":
+    if version != "bank-course-v5":
         bootstrap(dsn, upgrade=bool(existing))
     folder = ROOT / "data" / profile
     expected = json.loads((folder / "manifest.json").read_text())
@@ -30,7 +30,7 @@ def initialize(dsn, profile="demo"):
         count = connection.execute(
             "SELECT count(*) FROM person WHERE passport LIKE 'SYN%'"
         ).fetchone()[0]
-        loans = connection.execute("""SELECT count(*) FROM loan l JOIN client c USING(client_id)
+        loans = connection.execute("""SELECT count(*) FROM v_contract l JOIN client c USING(client_id)
             JOIN person p USING(person_id) WHERE p.passport LIKE 'SYN%'""").fetchone()[
             0
         ]

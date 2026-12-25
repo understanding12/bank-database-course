@@ -28,7 +28,7 @@ def load(folder: Path, dsn, batch_size=50):
         try:
             birth = date.fromisoformat(row["birth_date"])
             registered = date.fromisoformat(row["registered_at"])
-            if not row["full_name"].strip() or not row["passport"].strip():
+            if not row["last_name"].strip() or not row["first_name"].strip() or not row["passport"].strip():
                 raise ValueError("Пустое имя или паспорт")
             if row["passport"] in seen:
                 raise ValueError("Повтор паспорта в файле")
@@ -60,8 +60,8 @@ def load(folder: Path, dsn, batch_size=50):
         with psycopg.connect(dsn, autocommit=True) as c:
             if c.execute("SELECT obj_description('public'::regnamespace)").fetchone()[
                 0
-            ] not in ("bank-course-v2", "bank-course-v3", "bank-course-v4"):
-                raise ValueError("Нужна схема bank-course-v2, v3 или v4")
+            ] not in ("bank-course-v5",):
+                raise ValueError("Нужна схема bank-course-v5")
             if c.execute(
                 "SELECT 1 FROM person WHERE passport LIKE 'SYN%' LIMIT 1"
             ).fetchone():
@@ -72,14 +72,16 @@ def load(folder: Path, dsn, batch_size=50):
                 batch = people[start : start + batch_size]
                 with c.transaction():
                     c.execute(
-                        "CREATE TEMP TABLE import_client(ext INT,name TEXT,passport TEXT,phone TEXT,birth DATE,registered DATE) ON COMMIT DROP"
+                        "CREATE TEMP TABLE import_client(ext INT,surname TEXT,given_name TEXT,middle_name TEXT,passport TEXT,phone TEXT,birth DATE,registered DATE) ON COMMIT DROP"
                     )
                     with c.cursor().copy("COPY import_client FROM STDIN") as copy:
                         for r in batch:
                             copy.write_row(
                                 (
                                     int(r["external_id"]),
-                                    r["full_name"],
+                                    r["last_name"],
+                                    r["first_name"],
+                                    r["middle_name"] or None,
                                     r["passport"],
                                     r["phone"],
                                     r["birth_date"],
@@ -87,7 +89,7 @@ def load(folder: Path, dsn, batch_size=50):
                                 )
                             )
                     rows = c.execute(
-                        "SELECT ext,create_client(name,passport,phone,birth,registered) FROM import_client ORDER BY ext"
+                        "SELECT ext,create_client(surname,given_name,middle_name,passport,phone,birth,registered) FROM import_client ORDER BY ext"
                     ).fetchall()
                     for ext, id in rows:
                         mapping[ext] = id

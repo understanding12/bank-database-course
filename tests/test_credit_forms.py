@@ -137,7 +137,7 @@ def test_installment_limit_cannot_be_backdated(api):
 def test_mortgage_age_on_application(c, years, allowed):
     key = secrets.token_hex(6)
     client = c.execute(
-        """SELECT create_client(%s,%s,NULL,(CURRENT_DATE-make_interval(years=>%s))::date,CURRENT_DATE)""",
+        """SELECT create_client('Тест',%s,NULL,%s,NULL,(CURRENT_DATE-make_interval(years=>%s))::date,CURRENT_DATE)""",
         ("Проверка возраста", "AGE" + key, years),
     ).fetchone()[0]
     account = c.execute(
@@ -205,3 +205,34 @@ def test_application_rejection_rolls_back_when_employee_is_invalid(c):
         "SELECT status,rejection_reason,decided_by,decided_at FROM loan_application WHERE application_id=%s",
         (aid,),
     ).fetchone() == ("new", None, None, None)
+
+
+def test_split_name_and_optional_patronymic(api):
+    c,h=api
+    u=secrets.token_hex(5)
+    payload={"last_name":"Смирнова-Ли","first_name":"Анна","middle_name":"",
+             "passport":"FIO"+u, "phone":"+79"+str(int(u,16)).zfill(9)[-9:],
+             "birth_date":"1985-03-15"}
+    headers=h["manager"]
+    for field in ("first_name","last_name"):
+        assert c.post("/clients",headers=headers,json={**payload,field:"  "}).status_code==422
+    response=c.post("/clients",headers=headers,json=payload)
+    assert response.status_code==201, response.text
+    route="/clients/"+str(response.json()["client_id"])
+    row=c.get(route,headers=headers).json()
+    assert row["middle_name"] is None and row["full_name"]=="Смирнова-Ли Анна"
+    edit={k:row[k] for k in ("last_name","first_name","phone")}
+    assert c.patch(route,headers=headers,json={**edit,"middle_name":"Игоревна"}).status_code==200
+    assert c.get(route,headers=headers).json()["full_name"]=="Смирнова-Ли Анна Игоревна"
+
+
+def test_new_owner_visibility_through_account(api):
+    c,h=api
+    acc=c.get("/accounts?client_id=2", headers=h["manager"]).json()[0]
+    r=new_application(c,h["manager"],client_id=2,account_id=acc["account_id"])
+    assert r.status_code==201, r.text
+    url=f"/applications/{r.json()['application_id']}"
+    assert c.get(url,headers=h["manager"]).json()["client_id"]==2
+    assert c.get(url,headers=h["client"]).status_code==403
+    assert c.delete(url,headers=h["client"]).status_code==403
+    assert c.delete(url,headers=h["manager"]).status_code==200

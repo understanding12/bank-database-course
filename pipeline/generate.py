@@ -35,7 +35,9 @@ def generate(
         w.writerow(
             [
                 "external_id",
-                "full_name",
+                "last_name",
+                "first_name",
+                "middle_name",
                 "passport",
                 "phone",
                 "birth_date",
@@ -43,10 +45,15 @@ def generate(
             ]
         )
         for i in range(1, people_n + 1):
+            parts = rng.choice(names).split(maxsplit=2)
+            if len(parts) < 2:
+                raise ValueError("В словаре нужны фамилия и имя")
             w.writerow(
                 [
                     i,
-                    rng.choice(names),
+                    parts[0],
+                    parts[1],
+                    parts[2] if len(parts) == 3 else "",
                     f"SYN{seed % 100000:05d}{i:07d}",
                     f"+7009{i:07d}",
                     date(1965 + i % 35, 1 + i % 12, 1 + i % 27),

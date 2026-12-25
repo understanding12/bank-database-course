@@ -26,7 +26,7 @@ def experiment(dsn, out):
         accounts = []
         for i in range(3):
             id = c.execute(
-                "SELECT create_client(%s,%s,NULL,'1980-01-01','2020-01-01')",
+                "SELECT create_client('Тест',%s,NULL,%s,NULL,'1980-01-01','2020-01-01')",
                 ("Конкурентный Тест", uid + str(i)),
             ).fetchone()[0]
             acc = c.execute(

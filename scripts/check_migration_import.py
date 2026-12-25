@@ -1,4 +1,4 @@
-"""Check a v2 → v4 migration and rejection of an invalid CSV on an empty test database."""
+"""Check a v2 → v5 migration and rejection of an invalid CSV on an empty test database."""
 
 import argparse
 import csv
@@ -25,14 +25,19 @@ def snapshot(connection):
     keys = [
         ("client", "client_id"),
         ("loan", "loan_id"),
-        ("payment", "payment_id"),
+        ("payment", "operation_id"),
         ("account", "account_id"),
     ]
+    migrated = connection.execute(
+        "SELECT to_regclass('v_contract') IS NOT NULL"
+    ).fetchone()[0]
     result = {}
     for table, key in keys:
+        relation = "v_contract" if table == "loan" and migrated else table
+        fields = "to_jsonb(t)-'payment_id'" if table == "payment" else "to_jsonb(t)"
         query = sql.SQL(
-            "SELECT count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY {}),'')) FROM {} t"
-        ).format(sql.Identifier(key), sql.Identifier(table))
+            "SELECT count(*),md5(coalesce(string_agg(({})::text,'' ORDER BY {}),'')) FROM {} t"
+        ).format(sql.SQL(fields), sql.Identifier(key), sql.Identifier(relation))
         result[table] = connection.execute(query).fetchone()
     return result
 
@@ -60,7 +65,7 @@ def check(dsn):
             connection.execute(
                 "SELECT obj_description('public'::regnamespace)"
             ).fetchone()[0]
-            == "bank-course-v4"
+            == "bank-course-v5"
         )
         assert connection.execute(
             "SELECT rejection_reason FROM loan_application LIMIT 1"
@@ -98,7 +103,7 @@ def check(dsn):
         assert snapshot(connection) == after
     return {
         "date": str(date.today()),
-        "migration_v2_to_v4": {
+        "migration_v2_to_v5": {
             "files": files,
             "preserved_tables": list(before),
             "counts": {k: v[0] for k, v in before.items()},

@@ -2,6 +2,29 @@
 BEGIN READ ONLY;
 SHOW transaction_isolation;
 
+-- Кто получил кредит? Номер договора можно заменить на свой.
+SELECT l.loan_id, a.application_id, c.client_id, a.account_id,
+       pr.title, a.amount, a.term_months, l.rate, l.status
+FROM loan l
+JOIN loan_application a USING (application_id)
+JOIN account c USING (account_id)
+JOIN loan_product pr USING (product_id)
+WHERE l.loan_id = (SELECT max(loan_id) FROM loan);
+
+-- План и факт. Одна строка на месяц даже при нескольких частичных взносах.
+SELECT s.loan_id, s.payment_no, s.due_date, s.amount_due,
+       s.paid, s.remaining, b.total_due - b.paid AS contract_remaining
+FROM v_schedule_status s JOIN loan_balance b USING (loan_id)
+WHERE s.loan_id = (SELECT max(loan_id) FROM loan)
+ORDER BY s.payment_no LIMIT 3;
+
+-- От пункта графика до конкретных счетов. Две строки одного перевода.
+SELECT s.loan_id, s.payment_no, p.operation_id, p.amount, e.account_id, e.amount_delta
+FROM payment_schedule s JOIN payment p USING (schedule_id)
+JOIN ledger_entry e USING (operation_id)
+WHERE s.loan_id = (SELECT max(loan_id) FROM loan)
+ORDER BY p.operation_id,e.entry_id LIMIT 10;
+
 -- Сколько новых заявок у каждого продукта, включая продукты без заявок?
 SELECT p.title, count(a.application_id) AS new_applications
 FROM loan_product p
@@ -29,7 +52,7 @@ ORDER BY s.payment_no LIMIT 12;
 
 -- Вывести клиентов с двумя и более договорами.
 SELECT client_id, count(*) AS contracts, sum(amount) AS issued
-FROM loan
+FROM v_contract
 GROUP BY client_id
 HAVING count(*) >= 2
 ORDER BY contracts DESC, client_id LIMIT 10;
@@ -38,7 +61,7 @@ ORDER BY contracts DESC, client_id LIMIT 10;
 SELECT client_id, loan_id, issue_date, amount,
        sum(amount) OVER (PARTITION BY client_id ORDER BY issue_date, loan_id
                          ROWS UNBOUNDED PRECEDING) AS issued_so_far
-FROM loan
+FROM v_contract
 ORDER BY client_id, issue_date, loan_id LIMIT 10;
 
 -- Пустой результат означает, что не найдено несбалансированных операций.
@@ -51,7 +74,7 @@ HAVING count(e.entry_id) < 2 OR sum(e.amount_delta) <> 0;
 -- Определения индексов и фактический план на текущем объёме данных.
 SELECT indexname, indexdef FROM pg_indexes
 WHERE schemaname = 'public' AND indexname IN
-      ('idx_ledger_account_recent', 'idx_schedule_due', 'idx_loan_client_date')
+      ('idx_ledger_account_recent', 'idx_schedule_due', 'idx_application_account_recent')
 ORDER BY indexname;
 
 -- План последних проводок клиента с наибольшим ID счёта.

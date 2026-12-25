@@ -23,7 +23,7 @@ def c():
 def scenario(c):
     uid = secrets.token_hex(5)
     id = c.execute(
-        "SELECT create_client(%s,%s,%s,'1980-01-01','2020-01-01')",
+        "SELECT create_client('Тест',%s,NULL,%s,%s,'1980-01-01','2020-01-01')",
         ("Тестовый Клиент", f"TEST{uid}", None),
     ).fetchone()[0]
     acc = c.execute(
