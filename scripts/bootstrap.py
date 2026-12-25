@@ -1,5 +1,3 @@
-"""Initialize an empty database or upgrade an existing copy without dropping rows."""
-
 import argparse
 import os
 from pathlib import Path
@@ -8,57 +6,59 @@ import psycopg
 from psycopg import sql
 
 ROOT = Path(__file__).resolve().parents[1]
-INITIAL = ["01_schema_lab.sql", "02_data_lab.sql", "03_migration.sql", "04_logic.sql"]
-EXTENSION = [
-    "05_extension.sql",
-    "06_reports.sql",
-    "07_api_functions.sql",
-    "08_privileges.sql",
-]
-AUTH = ["10_auth.sql"]
-RULES = ["11_reject_reason.sql"]
+SCHEMA = "sql/01_schema.sql"
+SEED = "sql/07_seed.sql"
+MIGRATION = "migrations/normalize.sql"
+MODULES = (
+    "sql/04_reports.sql",
+    "sql/02_operations.sql",
+    "sql/03_triggers.sql",
+    "sql/05_indexes.sql",
+    "sql/06_access.sql",
+)
 
 
-NORMALIZATION = ["12_normalization.sql"]
+def schema_version(connection):
+    return connection.execute(
+        """SELECT CASE
+               WHEN to_regclass('public.person') IS NULL THEN
+                    CASE WHEN NOT EXISTS (SELECT FROM pg_tables WHERE schemaname='public')
+                         THEN 'empty' ELSE 'unknown' END
+               WHEN to_regclass('public.v_contract') IS NOT NULL
+                    AND to_regclass('public.v_application') IS NOT NULL
+                    AND to_regclass('public.v_person') IS NOT NULL
+                    AND EXISTS (SELECT FROM information_schema.columns
+                                WHERE table_schema='public' AND table_name='person'
+                                AND column_name='last_name') THEN 'current'
+               ELSE coalesce(obj_description('public'::regnamespace),'unknown')
+           END"""
+    ).fetchone()[0]
 
 
 def bootstrap(dsn, upgrade=False):
-    with psycopg.connect(dsn, autocommit=True) as connection:
-        connection.execute("SET TIME ZONE 'Europe/Moscow'")
+    with psycopg.connect(dsn) as connection:
+        connection.execute("SET LOCAL TIME ZONE 'Europe/Moscow'")
+        connection.execute("SET LOCAL search_path = public, pg_temp")
+        connection.execute(
+            "SELECT pg_advisory_xact_lock(hashtext('bank-course-bootstrap'))"
+        )
+        version = schema_version(connection)
+        if version == "current" and upgrade:
+            return []
+        if version == "empty":
+            files = [SCHEMA, SEED, *MODULES]
+        elif version == "bank-course-v4" and upgrade:
+            files = [MIGRATION, *MODULES]
+        else:
+            raise RuntimeError(
+                "Нужна пустая база или резервная копия предыдущей схемы с --upgrade."
+            )
         name = connection.execute("SELECT current_database()").fetchone()[0]
         connection.execute(
             sql.SQL("ALTER DATABASE {} SET timezone TO 'Europe/Moscow'").format(
                 sql.Identifier(name)
             )
         )
-        existing = connection.execute(
-            "SELECT count(*) FROM pg_tables WHERE schemaname='public'"
-        ).fetchone()[0]
-        version = connection.execute(
-            "SELECT obj_description('public'::regnamespace)"
-        ).fetchone()[0]
-        if existing and not upgrade:
-            raise RuntimeError(
-                "База не пуста. Используйте --upgrade только для резервной копии известной схемы."
-            )
-        if not existing:
-            files = INITIAL + EXTENSION + AUTH + RULES + NORMALIZATION
-        elif version == "bank-course-v2":
-            files = AUTH + RULES + NORMALIZATION
-        elif version == "bank-course-v3":
-            files = RULES + NORMALIZATION
-        elif version == "bank-course-v4":
-            files = NORMALIZATION
-        elif version == "bank-course-v5":
-            files = []
-        elif connection.execute(
-            "SELECT to_regclass('loan_balance'),to_regclass('loan_application')"
-        ).fetchone() == ("loan_balance", None):
-            files = EXTENSION + AUTH + RULES + NORMALIZATION
-        else:
-            raise RuntimeError(
-                "Неизвестная или частично установленная схема. Проверьте копию перед миграцией."
-            )
         if not connection.execute(
             "SELECT 1 FROM pg_roles WHERE rolname='bank_app'"
         ).fetchone():
@@ -71,10 +71,9 @@ def bootstrap(dsn, upgrade=False):
                 sql.SQL("ALTER ROLE bank_app PASSWORD {}").format(sql.Literal(password))
             )
         for filename in files:
-            connection.execute((ROOT / "sql" / filename).read_text())
-            print("Applied", filename)
-        connection.execute((ROOT / "sql/09_indexes.sql").read_text())
-        return files
+            connection.execute((ROOT / filename).read_text())
+        connection.execute("REFRESH MATERIALIZED VIEW mv_monthly_cashflow")
+    return files
 
 
 if __name__ == "__main__":

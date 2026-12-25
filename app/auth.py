@@ -1,5 +1,3 @@
-"""Password verification and database-backed opaque sessions."""
-
 from datetime import date, datetime, timedelta, timezone
 import hashlib
 import secrets
@@ -85,7 +83,6 @@ def verify_password(password, encoded):
         return False
 
 
-# Perform the same password derivation when the email is unknown.
 DUMMY_HASH = f"pbkdf2_sha256${ITERATIONS}${'00' * 16}${'00' * 32}"
 
 

@@ -1,5 +1,3 @@
-"""Check a v2 → v5 migration and rejection of an invalid CSV on an empty test database."""
-
 import argparse
 import csv
 from datetime import date
@@ -16,7 +14,7 @@ from psycopg import sql
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.bootstrap import bootstrap, INITIAL, EXTENSION
+from scripts.bootstrap import bootstrap, schema_version
 from pipeline.load import load
 from pipeline.validate import validate
 
@@ -43,33 +41,16 @@ def snapshot(connection):
 
 
 def check(dsn):
-    with psycopg.connect(dsn, autocommit=True) as connection:
-        if connection.execute(
-            "SELECT count(*) FROM pg_tables WHERE schemaname='public'"
-        ).fetchone()[0]:
-            raise RuntimeError("Требуется новая контрольная база")
-        if not connection.execute(
-            "SELECT 1 FROM pg_roles WHERE rolname='bank_app'"
-        ).fetchone():
-            connection.execute(
-                "CREATE ROLE bank_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT"
-            )
-        for filename in INITIAL + EXTENSION:
-            connection.execute((ROOT / "sql" / filename).read_text())
-        connection.execute("COMMENT ON SCHEMA public IS 'bank-course-v2'")
+    with psycopg.connect(dsn) as connection:
+        if schema_version(connection) == 'empty':
+            raise RuntimeError("Укажите отдельную копию заполненной базы перед нормализацией")
+        if schema_version(connection) == 'current':
+            raise RuntimeError("Эта база уже обновлена")
         before = snapshot(connection)
     files = bootstrap(dsn, upgrade=True)
     assert bootstrap(dsn, upgrade=True) == []
     with psycopg.connect(dsn) as connection:
-        assert (
-            connection.execute(
-                "SELECT obj_description('public'::regnamespace)"
-            ).fetchone()[0]
-            == "bank-course-v5"
-        )
-        assert connection.execute(
-            "SELECT rejection_reason FROM loan_application LIMIT 1"
-        ).fetchone() == (None,)
+        assert schema_version(connection) == 'current'
         after = snapshot(connection)
         assert before == after
         assert connection.execute(
@@ -103,7 +84,7 @@ def check(dsn):
         assert snapshot(connection) == after
     return {
         "date": str(date.today()),
-        "migration_v2_to_v5": {
+        "migration_to_current": {
             "files": files,
             "preserved_tables": list(before),
             "counts": {k: v[0] for k, v in before.items()},

@@ -1,5 +1,3 @@
-"""Пакетный импорт. CSV проверяются до загрузки; каждая партия атомарна."""
-
 import argparse
 import csv
 from datetime import date
@@ -58,10 +56,8 @@ def load(folder: Path, dsn, batch_size=50):
     committed_batches = 0
     try:
         with psycopg.connect(dsn, autocommit=True) as c:
-            if c.execute("SELECT obj_description('public'::regnamespace)").fetchone()[
-                0
-            ] not in ("bank-course-v5",):
-                raise ValueError("Нужна схема bank-course-v5")
+            if not c.execute("SELECT to_regclass('public.v_contract') IS NOT NULL").fetchone()[0]:
+                raise ValueError("Сначала выполните scripts/bootstrap.py")
             if c.execute(
                 "SELECT 1 FROM person WHERE passport LIKE 'SYN%' LIMIT 1"
             ).fetchone():
@@ -144,7 +140,7 @@ def load(folder: Path, dsn, batch_size=50):
                             "SELECT schedule_id,due_date,amount_due FROM payment_schedule WHERE loan_id=%s ORDER BY payment_no",
                             (loan,),
                         ).fetchall()
-                        # Деньги на выплаты поступают через учётную операцию, баланс не правится напрямую.
+
                         c.execute("SELECT deposit(%s,%s,%s)", (account, amount, issued))
                         if r["scenario"] == "closed":
                             total = sum(s[2] for s in schedule)
@@ -172,7 +168,7 @@ def load(folder: Path, dsn, batch_size=50):
             with c.transaction():
                 c.execute("SELECT mark_overdue_loans(%s)", (as_of,))
                 c.execute("SELECT accrue_penalties(%s)", (as_of,))
-                # Отдельные ещё не рассмотренные и отклонённые заявки.
+
                 for ext in list(mapping)[:10]:
                     app = c.execute(
                         "SELECT submit_application(%s,%s,%s,50000,6,%s)",

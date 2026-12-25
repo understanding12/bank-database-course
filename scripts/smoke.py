@@ -1,5 +1,3 @@
-"""Run three end-to-end HTTP scenarios against a disposable demonstration database."""
-
 import argparse
 from datetime import date
 from decimal import Decimal

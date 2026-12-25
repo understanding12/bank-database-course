@@ -1,5 +1,3 @@
-"""Idempotent initialization for Compose or a local PostgreSQL instance."""
-
 import json
 import os
 from pathlib import Path
@@ -9,21 +7,16 @@ import psycopg
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.bootstrap import bootstrap
+from scripts.bootstrap import bootstrap, schema_version
 from scripts.provision_users import provision_users
 from pipeline.load import load
 
 
 def initialize(dsn, profile="demo"):
     with psycopg.connect(dsn) as connection:
-        version = connection.execute(
-            "SELECT obj_description('public'::regnamespace)"
-        ).fetchone()[0]
-        existing = connection.execute(
-            "SELECT count(*) FROM pg_tables WHERE schemaname='public'"
-        ).fetchone()[0]
-    if version != "bank-course-v5":
-        bootstrap(dsn, upgrade=bool(existing))
+        version = schema_version(connection)
+    if version != "current":
+        bootstrap(dsn, upgrade=version != "empty")
     folder = ROOT / "data" / profile
     expected = json.loads((folder / "manifest.json").read_text())
     with psycopg.connect(dsn) as connection:

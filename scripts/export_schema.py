@@ -1,5 +1,3 @@
-"""Export the physical ER model directly from PostgreSQL metadata."""
-
 import argparse
 from collections import defaultdict
 from html import escape
@@ -43,7 +41,6 @@ def metadata(dsn):
 
 
 def dot(data, compact=False):
-    """Use explicit column ports and crow's feet on foreign-key edges."""
     groups = {
         "person": "#e5eef7",
         "client": "#e5eef7",

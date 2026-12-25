@@ -1,5 +1,3 @@
-"""One connection and transaction per operation, using the restricted runtime role."""
-
 from contextlib import contextmanager
 import os
 
@@ -36,7 +34,7 @@ def check_client(user, client_id):
 
 
 def check_object(connection, user, table, key, value):
-    # Table and key come only from fixed route definitions.
+
     query = psycopg.sql.SQL("SELECT * FROM {} WHERE {}=%s").format(
         psycopg.sql.Identifier(table), psycopg.sql.Identifier(key)
     )

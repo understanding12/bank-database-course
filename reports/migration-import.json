@@ -1,10 +1,13 @@
 {
   "date": "2026-12-25",
-  "migration_v2_to_v5": {
+  "migration_to_current": {
     "files": [
-      "10_auth.sql",
-      "11_reject_reason.sql",
-      "12_normalization.sql"
+      "migrations/normalize.sql",
+      "sql/04_reports.sql",
+      "sql/02_operations.sql",
+      "sql/03_triggers.sql",
+      "sql/05_indexes.sql",
+      "sql/06_access.sql"
     ],
     "preserved_tables": [
       "client",
@@ -13,10 +16,10 @@
       "account"
     ],
     "counts": {
-      "client": 4,
-      "loan": 4,
-      "payment": 10,
-      "account": 5
+      "client": 88,
+      "loan": 98,
+      "payment": 190,
+      "account": 92
     },
     "row_contents_checksum_verified": true,
     "invariants": {

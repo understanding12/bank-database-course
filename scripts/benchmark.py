@@ -1,5 +1,3 @@
-"""Три реальных запроса; одинаковая БД до/после трёх выбранных индексов."""
-
 import argparse
 from datetime import date
 import json
@@ -44,12 +42,12 @@ def benchmark(dsn, out):
         }
         for phase in ["before", "after"]:
             if phase == "after":
-                c.execute((ROOT / "sql/09_indexes.sql").read_text())
+                c.execute((ROOT / "sql/05_indexes.sql").read_text())
                 c.execute("ANALYZE")
             for name, q, args in queries:
                 c.execute(
                     q, args
-                ).fetchall()  # одинаковый прогрев, не сравниваем холодный кэш с тёплым
+                ).fetchall()
                 runs = [
                     c.execute(
                         "EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + q, args
@@ -64,8 +62,7 @@ def benchmark(dsn, out):
                     "plan": runs[-1],
                 }
 
-        # Стоимость индексов: 1000 строк графика в откатываемой транзакции.
-        # Данные и триггеры неизменны; тест не входит в бизнес-набор.
+
         def write_probe():
             times = []
             for _ in range(5):
@@ -81,7 +78,7 @@ def benchmark(dsn, out):
         for name in INDEXES:
             c.execute("DROP INDEX IF EXISTS " + name)
         before_write = write_probe()
-        c.execute((ROOT / "sql/09_indexes.sql").read_text())
+        c.execute((ROOT / "sql/05_indexes.sql").read_text())
         c.execute("ANALYZE")
         counts = dict(
             c.execute(

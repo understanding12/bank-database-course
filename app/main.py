@@ -1,5 +1,3 @@
-"""REST API for credit servicing. PostgreSQL owns financial invariants."""
-
 import secrets
 from datetime import date
 from decimal import Decimal
@@ -261,7 +259,7 @@ def add_account(data: AccountCreate, user=Depends(identity)):
     allowed(user, "client", "manager", "admin")
     check_client(user, data.client_id)
     number = data.account_number
-    # клиент номер не выбирает: его назначает сервер
+
     if user["role"] == "client" or not number:
         number = f"ACC{secrets.randbelow(10**14):014d}"
     with database(user) as connection:
@@ -564,7 +562,6 @@ def refresh(user=Depends(identity)):
     return {"refreshed": True}
 
 
-# Stable ordering for report pagination. All fragments are fixed SQL, never user input.
 REPORTS = {
     "contracts": ("report_contracts", "loan_id"),
     "clients_without_loans": ("report_clients_without_loans", "client_id"),

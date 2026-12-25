@@ -1,5 +1,3 @@
-"""Детерминированный рецепт: записи CSV + seed + дата + контрольные суммы."""
-
 import argparse
 import csv
 from datetime import date, timedelta

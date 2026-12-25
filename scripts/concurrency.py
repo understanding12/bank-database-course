@@ -1,5 +1,3 @@
-"""Эксперимент без защиты и реальная операция в двух независимых соединениях."""
-
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
