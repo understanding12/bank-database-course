@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Банковская система кредитования",
-    "description": "Локальная банковская система с моделью простых процентов",
-    "version": "3.0.0"
+    "description": "Банковское кредитование с простыми процентами. Операционные даты определяет PostgreSQL.",
+    "version": "4.0.0"
   },
   "paths": {
     "/auth/register": {
@@ -451,7 +451,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 2147483647,
+                  "exclusiveMinimum": 0
                 },
                 {
                   "type": "null"
@@ -861,13 +863,33 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 2147483647,
+                  "exclusiveMinimum": 0
                 },
                 {
                   "type": "null"
                 }
               ],
               "title": "Client Id"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2147483647,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
             }
           },
           {
@@ -1224,13 +1246,33 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "integer",
+                  "maximum": 2147483647,
+                  "exclusiveMinimum": 0
                 },
                 {
                   "type": "null"
                 }
               ],
               "title": "Client Id"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2147483647,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
             }
           },
           {
@@ -1964,25 +2006,34 @@
         "properties": {
           "client_id": {
             "type": "integer",
+            "maximum": 2147483647.0,
             "exclusiveMinimum": 0.0,
             "title": "Client Id"
           },
           "account_number": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9]{5,20}$",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]{5,20}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Account Number"
           },
           "opened_at": {
             "type": "string",
             "format": "date",
-            "title": "Opened At"
+            "title": "Opened At",
+            "description": "Операционная дата задаётся сервером. Поле оставлено для совместимости.",
+            "deprecated": true
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "client_id",
-          "account_number"
+          "client_id"
         ],
         "title": "AccountCreate"
       },
@@ -2005,16 +2056,19 @@
         "properties": {
           "client_id": {
             "type": "integer",
+            "maximum": 2147483647.0,
             "exclusiveMinimum": 0.0,
             "title": "Client Id"
           },
           "product_id": {
             "type": "integer",
+            "maximum": 2147483647.0,
             "exclusiveMinimum": 0.0,
             "title": "Product Id"
           },
           "account_id": {
             "type": "integer",
+            "maximum": 2147483647.0,
             "exclusiveMinimum": 0.0,
             "title": "Account Id"
           },
@@ -2039,7 +2093,9 @@
           "created_at": {
             "type": "string",
             "format": "date",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "Операционная дата задаётся сервером. Поле оставлено для совместимости.",
+            "deprecated": true
           }
         },
         "additionalProperties": false,
@@ -2098,7 +2154,7 @@
           },
           "phone": {
             "type": "string",
-            "pattern": "^\\+?[0-9]{7,15}$",
+            "pattern": "^(\\+7|8)[0-9]{10}$",
             "title": "Phone"
           },
           "birth_date": {
@@ -2109,7 +2165,9 @@
           "registered_at": {
             "type": "string",
             "format": "date",
-            "title": "Registered At"
+            "title": "Registered At",
+            "description": "Операционная дата задаётся сервером. Поле оставлено для совместимости.",
+            "deprecated": true
           }
         },
         "additionalProperties": false,
@@ -2132,7 +2190,7 @@
           },
           "phone": {
             "type": "string",
-            "pattern": "^\\+?[0-9]{7,15}$",
+            "pattern": "^(\\+7|8)[0-9]{10}$",
             "title": "Phone"
           }
         },
@@ -2148,6 +2206,7 @@
         "properties": {
           "employee_id": {
             "type": "integer",
+            "maximum": 2147483647.0,
             "exclusiveMinimum": 0.0,
             "title": "Employee Id"
           },
@@ -2164,6 +2223,9 @@
               },
               {
                 "type": "string"
+              },
+              {
+                "type": "null"
               }
             ],
             "title": "Rate"
@@ -2171,15 +2233,22 @@
           "decided_at": {
             "type": "string",
             "format": "date",
-            "title": "Decided At"
+            "title": "Decided At",
+            "description": "Операционная дата задаётся сервером. Поле оставлено для совместимости.",
+            "deprecated": true
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Reason",
+            "default": ""
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "employee_id",
-          "approve",
-          "rate"
+          "approve"
         ],
         "title": "Decision"
       },
@@ -2200,7 +2269,9 @@
           "on": {
             "type": "string",
             "format": "date",
-            "title": "On"
+            "title": "On",
+            "description": "Операционная дата задаётся сервером. Поле оставлено для совместимости.",
+            "deprecated": true
           }
         },
         "additionalProperties": false,
@@ -2263,7 +2334,9 @@
           "paid_at": {
             "type": "string",
             "format": "date",
-            "title": "Paid At"
+            "title": "Paid At",
+            "description": "Операционная дата задаётся сервером. Поле оставлено для совместимости.",
+            "deprecated": true
           }
         },
         "additionalProperties": false,
@@ -2301,7 +2374,7 @@
           },
           "phone": {
             "type": "string",
-            "pattern": "^\\+?[0-9]{7,15}$",
+            "pattern": "^(\\+7|8)[0-9]{10}$",
             "title": "Phone"
           },
           "birth_date": {
@@ -2339,15 +2412,19 @@
           "on": {
             "type": "string",
             "format": "date",
-            "title": "On"
+            "title": "On",
+            "description": "Операционная дата задаётся сервером. Поле оставлено для совместимости.",
+            "deprecated": true
           },
           "from_account": {
             "type": "integer",
+            "maximum": 2147483647.0,
             "exclusiveMinimum": 0.0,
             "title": "From Account"
           },
           "to_account": {
             "type": "integer",
+            "maximum": 2147483647.0,
             "exclusiveMinimum": 0.0,
             "title": "To Account"
           }

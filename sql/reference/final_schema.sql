@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 2oVqS9cHV006V5ACLa6HfUhtGvTpfMhGAfmCsCXusRfgzc07X5IHEnBxIjURRZB
+\restrict yZxdmLIOJjYHcHeKgYQecFnLqspEntwmkkagbWw7Xk8HyfFHFwZqlQvuGvRveyt
 
 -- Dumped from database version 18.6 (Postgres.app)
 -- Dumped by pg_dump version 18.6 (Postgres.app)
@@ -23,7 +23,7 @@ SET row_security = off;
 -- Name: SCHEMA public; Type: COMMENT; Schema: -; Owner: -
 --
 
-COMMENT ON SCHEMA public IS 'bank-course-v3';
+COMMENT ON SCHEMA public IS 'bank-course-v4';
 
 
 --
@@ -360,6 +360,39 @@ END $$;
 
 
 --
+-- Name: check_product_limits(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.check_product_limits() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE kind text;
+BEGIN
+    IF NEW.created_at < DATE '2026-12-24' THEN
+        RETURN NEW;
+    END IF;
+    IF NEW.status = 'rejected' THEN
+        IF nullif(btrim(NEW.rejection_reason), '') IS NULL THEN
+            RAISE EXCEPTION 'Укажите причину отказа';
+        END IF;
+        RETURN NEW;
+    END IF;
+    SELECT product_type INTO kind FROM loan_product WHERE product_id = NEW.product_id;
+    IF kind = 'installment' AND NEW.amount > 300000 THEN
+        RAISE EXCEPTION 'Сумма рассрочки не может превышать 300 000 ₽';
+    END IF;
+    IF kind = 'mortgage' AND EXISTS (
+        SELECT 1 FROM client c JOIN person p USING (person_id)
+        WHERE c.client_id = NEW.client_id
+          AND EXTRACT(YEAR FROM age(NEW.created_at, p.birth_date)) > 55
+    ) THEN
+        RAISE EXCEPTION 'Ипотека недоступна клиентам старше 55 лет';
+    END IF;
+    RETURN NEW;
+END $$;
+
+
+--
 -- Name: create_client(text, text, text, date, date); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -620,6 +653,27 @@ CREATE FUNCTION public.refresh_analytics() RETURNS void
     SET search_path TO 'public', 'pg_temp'
     AS $$
 BEGIN REFRESH MATERIALIZED VIEW mv_monthly_cashflow; END $$;
+
+
+--
+-- Name: reject_application(integer, integer, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.reject_application(p_id integer, p_employee integer, p_reason text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+    IF nullif(btrim(p_reason), '') IS NULL OR length(btrim(p_reason)) > 500 THEN
+        RAISE EXCEPTION 'Укажите причину отказа от 1 до 500 символов';
+    END IF;
+    UPDATE loan_application SET rejection_reason = btrim(p_reason)
+     WHERE application_id = p_id AND status = 'new';
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Новая заявка не найдена';
+    END IF;
+    PERFORM decide_application(p_id, p_employee, false, 0, CURRENT_DATE);
+END $$;
 
 
 --
@@ -1073,6 +1127,7 @@ CREATE TABLE public.loan_application (
     created_at date DEFAULT CURRENT_DATE NOT NULL,
     decided_at date,
     decided_by integer,
+    rejection_reason text,
     CONSTRAINT loan_application_amount_check CHECK ((amount > (0)::numeric)),
     CONSTRAINT loan_application_check CHECK (((((status)::text = 'new'::text) AND (decided_at IS NULL) AND (decided_by IS NULL)) OR (((status)::text <> 'new'::text) AND (decided_at IS NOT NULL) AND (decided_by IS NOT NULL)))),
     CONSTRAINT loan_application_check1 CHECK (((decided_at IS NULL) OR (decided_at >= created_at))),
@@ -1314,7 +1369,8 @@ CREATE TABLE public.person (
     passport character varying(20) NOT NULL,
     phone character varying(20),
     birth_date date NOT NULL,
-    CONSTRAINT person_birth_date_check CHECK ((birth_date > '1900-01-01'::date))
+    CONSTRAINT person_birth_date_check CHECK ((birth_date > '1900-01-01'::date)),
+    CONSTRAINT person_phone_11 CHECK (((phone)::text ~ '^(\+7|8)[0-9]{10}$'::text))
 );
 
 
@@ -2034,6 +2090,13 @@ CREATE CONSTRAINT TRIGGER trg_operation_complete AFTER INSERT ON public.bank_ope
 
 
 --
+-- Name: loan_application trg_product_limits; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER trg_product_limits BEFORE INSERT OR UPDATE ON public.loan_application FOR EACH ROW EXECUTE FUNCTION public.check_product_limits();
+
+
+--
 -- Name: account account_client_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2245,5 +2308,5 @@ ALTER TABLE ONLY public.product_rate
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 2oVqS9cHV006V5ACLa6HfUhtGvTpfMhGAfmCsCXusRfgzc07X5IHEnBxIjURRZB
+\unrestrict yZxdmLIOJjYHcHeKgYQecFnLqspEntwmkkagbWw7Xk8HyfFHFwZqlQvuGvRveyt
 

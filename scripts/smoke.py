@@ -57,7 +57,7 @@ def run(base, password):
             "password": customer_password,
             "full_name": "Проверка сквозного сценария",
             "passport": "SMOKE" + uid,
-            "phone": "+76" + f"{int(uid, 16):013d}"[-11:],
+            "phone": "+76" + f"{int(uid, 16):09d}"[-9:],
             "birth_date": "1985-01-01",
         },
         expected=201,

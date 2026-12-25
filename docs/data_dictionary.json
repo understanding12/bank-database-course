@@ -488,6 +488,13 @@
           "not_null": false,
           "default": null,
           "identity": ""
+        },
+        {
+          "name": "rejection_reason",
+          "type": "text",
+          "not_null": false,
+          "default": null,
+          "identity": ""
         }
       ]
     },
@@ -2751,6 +2758,17 @@
       "definition": "NOT NULL person_id",
       "columns": [
         "person_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "person",
+      "name": "person_phone_11",
+      "type": "c",
+      "definition": "CHECK (((phone)::text ~ '^(\\+7|8)[0-9]{10}$'::text))",
+      "columns": [
+        "phone"
       ],
       "references_table": null,
       "references_columns": []

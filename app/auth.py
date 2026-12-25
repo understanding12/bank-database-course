@@ -39,7 +39,7 @@ class Register(Login):
     passport: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=3, max_length=20)
     ]
-    phone: Annotated[str, StringConstraints(pattern=r"^\+?[0-9]{7,15}$")]
+    phone: Annotated[str, StringConstraints(pattern=r"^(\+7|8)[0-9]{10}$")]
     birth_date: date
 
 

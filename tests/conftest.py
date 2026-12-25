@@ -42,3 +42,32 @@ def scenario(c):
         "loan": loan,
         "total": Decimal("280000.00"),
     }
+
+
+@pytest.fixture(scope="module")
+def api():
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    dsn = os.environ.get("TEST_APP_DATABASE_URL")
+    password = os.environ.get("DEMO_PASSWORD")
+    if not dsn or not password:
+        pytest.skip("Нужны TEST_APP_DATABASE_URL и DEMO_PASSWORD для контрольной базы")
+    old = os.environ.get("DATABASE_URL")
+    os.environ["DATABASE_URL"] = dsn
+    try:
+        with TestClient(app) as client:
+            headers = {}
+            for role in ("admin", "manager", "client", "auditor"):
+                response = client.post(
+                    "/auth/login",
+                    json={"email": f"{role}@bank.test", "password": password},
+                )
+                assert response.status_code == 200, response.text
+                headers[role] = {"Authorization": "Bearer " + response.json()["token"]}
+            yield client, headers
+    finally:
+        if old is None:
+            os.environ.pop("DATABASE_URL", None)
+        else:
+            os.environ["DATABASE_URL"] = old

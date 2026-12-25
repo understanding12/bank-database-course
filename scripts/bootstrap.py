@@ -16,6 +16,7 @@ EXTENSION = [
     "08_privileges.sql",
 ]
 AUTH = ["10_auth.sql"]
+RULES = ["11_reject_reason.sql"]
 
 
 def bootstrap(dsn, upgrade=False):
@@ -38,15 +39,17 @@ def bootstrap(dsn, upgrade=False):
                 "База не пуста. Используйте --upgrade только для резервной копии известной схемы."
             )
         if not existing:
-            files = INITIAL + EXTENSION + AUTH
+            files = INITIAL + EXTENSION + AUTH + RULES
         elif version == "bank-course-v2":
-            files = AUTH
+            files = AUTH + RULES
         elif version == "bank-course-v3":
+            files = RULES
+        elif version == "bank-course-v4":
             files = []
         elif connection.execute(
             "SELECT to_regclass('loan_balance'),to_regclass('loan_application')"
         ).fetchone() == ("loan_balance", None):
-            files = EXTENSION + AUTH
+            files = EXTENSION + AUTH + RULES
         else:
             raise RuntimeError(
                 "Неизвестная или частично установленная схема. Проверьте копию перед миграцией."

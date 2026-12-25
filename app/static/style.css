@@ -667,3 +667,19 @@ pre {
     background: #f8faf9;
   }
 }
+
+#modal-content .hint {
+  color: var(--muted);
+  margin: -4px 0 0;
+  font-size: 13px;
+}
+#modal-content select {
+  min-width: 0;
+  max-width: 100%;
+}
+#modal-content label {
+  min-width: 0;
+}
+.filters select[name="product_id"] {
+  min-width: 160px;
+}

@@ -22,7 +22,7 @@ def initialize(dsn, profile="demo"):
         existing = connection.execute(
             "SELECT count(*) FROM pg_tables WHERE schemaname='public'"
         ).fetchone()[0]
-    if version != "bank-course-v3":
+    if version != "bank-course-v4":
         bootstrap(dsn, upgrade=bool(existing))
     folder = ROOT / "data" / profile
     expected = json.loads((folder / "manifest.json").read_text())

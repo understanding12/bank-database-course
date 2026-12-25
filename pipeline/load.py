@@ -7,6 +7,7 @@ from decimal import Decimal
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import time
 import psycopg
@@ -37,7 +38,9 @@ def load(folder: Path, dsn, batch_size=50):
                 - ((registered.month, registered.day) < (birth.month, birth.day))
             ) < 18:
                 raise ValueError("Клиент младше 18 лет на дату регистрации")
-            if len(row["passport"]) > 20 or len(row["phone"]) > 20:
+            if not re.fullmatch(r"(?:\+7|8)[0-9]{10}", row["phone"]):
+                raise ValueError("Ожидается +7 или 8 и 10 цифр")
+            if len(row["passport"]) > 20:
                 raise ValueError("Превышена длина поля")
             int(row["external_id"])
             seen.add(row["passport"])
@@ -57,8 +60,8 @@ def load(folder: Path, dsn, batch_size=50):
         with psycopg.connect(dsn, autocommit=True) as c:
             if c.execute("SELECT obj_description('public'::regnamespace)").fetchone()[
                 0
-            ] not in ("bank-course-v2", "bank-course-v3"):
-                raise ValueError("Нужна схема bank-course-v2 или bank-course-v3")
+            ] not in ("bank-course-v2", "bank-course-v3", "bank-course-v4"):
+                raise ValueError("Нужна схема bank-course-v2, v3 или v4")
             if c.execute(
                 "SELECT 1 FROM person WHERE passport LIKE 'SYN%' LIMIT 1"
             ).fetchone():

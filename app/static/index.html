@@ -48,7 +48,7 @@
             <div id="registration-fields" hidden>
               <label>ФИО<input name="full_name" maxlength="150" /></label>
               <label
-                >Номер документа<input
+                >Паспорт (серия и номер)<input
                   name="passport"
                   minlength="3"
                   maxlength="20"
@@ -58,7 +58,8 @@
                 >Телефон<input
                   type="tel"
                   name="phone"
-                  pattern="\+?[0-9]{7,15}"
+                  pattern="(\+7|8)[0-9]{10}"
+                  title="Введите +7 и 10 цифр или 8 и 10 цифр"
                   placeholder="+70000000000"
               /></label>
               <label

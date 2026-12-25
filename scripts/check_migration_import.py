@@ -1,4 +1,4 @@
-"""Check a v2 → v3 migration and rejection of an invalid CSV on an empty test database."""
+"""Check a v2 → v4 migration and rejection of an invalid CSV on an empty test database."""
 
 import argparse
 import csv
@@ -54,7 +54,17 @@ def check(dsn):
         connection.execute("COMMENT ON SCHEMA public IS 'bank-course-v2'")
         before = snapshot(connection)
     files = bootstrap(dsn, upgrade=True)
+    assert bootstrap(dsn, upgrade=True) == []
     with psycopg.connect(dsn) as connection:
+        assert (
+            connection.execute(
+                "SELECT obj_description('public'::regnamespace)"
+            ).fetchone()[0]
+            == "bank-course-v4"
+        )
+        assert connection.execute(
+            "SELECT rejection_reason FROM loan_application LIMIT 1"
+        ).fetchone() == (None,)
         after = snapshot(connection)
         assert before == after
         assert connection.execute(
@@ -88,7 +98,7 @@ def check(dsn):
         assert snapshot(connection) == after
     return {
         "date": str(date.today()),
-        "migration_v2_to_v3": {
+        "migration_v2_to_v4": {
             "files": files,
             "preserved_tables": list(before),
             "counts": {k: v[0] for k, v in before.items()},
