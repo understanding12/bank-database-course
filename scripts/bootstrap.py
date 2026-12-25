@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "sql/01_schema.sql"
 SEED = "sql/07_seed.sql"
 MIGRATION = "migrations/normalize.sql"
+SINGLE_BORROWER = "migrations/single_borrower.sql"
 MODULES = (
     "sql/04_reports.sql",
     "sql/02_operations.sql",
@@ -29,7 +30,9 @@ def schema_version(connection):
                     AND to_regclass('public.v_person') IS NOT NULL
                     AND EXISTS (SELECT FROM information_schema.columns
                                 WHERE table_schema='public' AND table_name='person'
-                                AND column_name='last_name') THEN 'current'
+                                AND column_name='last_name') THEN
+                    CASE WHEN to_regclass('public.loan_borrower') IS NULL
+                         THEN 'current' ELSE 'normalized' END
                ELSE coalesce(obj_description('public'::regnamespace),'unknown')
            END"""
     ).fetchone()[0]
@@ -48,7 +51,9 @@ def bootstrap(dsn, upgrade=False):
         if version == "empty":
             files = [SCHEMA, SEED, *MODULES]
         elif version == "bank-course-v4" and upgrade:
-            files = [MIGRATION, *MODULES]
+            files = [MIGRATION, SINGLE_BORROWER, *MODULES]
+        elif version == "normalized" and upgrade:
+            files = [SINGLE_BORROWER]
         else:
             raise RuntimeError(
                 "Нужна пустая база или резервная копия предыдущей схемы с --upgrade."

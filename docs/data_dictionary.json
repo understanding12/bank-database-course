@@ -476,32 +476,6 @@
       ]
     },
     {
-      "table": "loan_borrower",
-      "columns": [
-        {
-          "name": "loan_id",
-          "type": "integer",
-          "not_null": true,
-          "default": null,
-          "identity": ""
-        },
-        {
-          "name": "client_id",
-          "type": "integer",
-          "not_null": true,
-          "default": null,
-          "identity": ""
-        },
-        {
-          "name": "role",
-          "type": "character varying(20)",
-          "not_null": true,
-          "default": null,
-          "identity": ""
-        }
-      ]
-    },
-    {
       "table": "loan_product",
       "columns": [
         {
@@ -787,7 +761,7 @@
       "table_name": "account",
       "name": "account_account_type_check",
       "type": "c",
-      "definition": "CHECK (((account_type)::text = ANY ((ARRAY['client'::character varying, 'bank'::character varying])::text[])))",
+      "definition": "CHECK (((account_type)::text = ANY (ARRAY[('client'::character varying)::text, ('bank'::character varying)::text])))",
       "columns": [
         "account_type"
       ],
@@ -959,7 +933,7 @@
       "table_name": "app_user",
       "name": "app_user_check",
       "type": "c",
-      "definition": "CHECK (((((role)::text = 'client'::text) AND (client_id IS NOT NULL) AND (employee_id IS NULL)) OR (((role)::text = 'manager'::text) AND (employee_id IS NOT NULL) AND (client_id IS NULL)) OR (((role)::text = ANY ((ARRAY['admin'::character varying, 'auditor'::character varying])::text[])) AND (client_id IS NULL) AND (employee_id IS NULL))))",
+      "definition": "CHECK (((((role)::text = 'client'::text) AND (client_id IS NOT NULL) AND (employee_id IS NULL)) OR (((role)::text = 'manager'::text) AND (employee_id IS NOT NULL) AND (client_id IS NULL)) OR (((role)::text = ANY (ARRAY[('admin'::character varying)::text, ('auditor'::character varying)::text])) AND (client_id IS NULL) AND (employee_id IS NULL))))",
       "columns": [
         "role",
         "client_id",
@@ -1086,7 +1060,7 @@
       "table_name": "app_user",
       "name": "app_user_role_check",
       "type": "c",
-      "definition": "CHECK (((role)::text = ANY ((ARRAY['client'::character varying, 'manager'::character varying, 'admin'::character varying, 'auditor'::character varying])::text[])))",
+      "definition": "CHECK (((role)::text = ANY (ARRAY[('client'::character varying)::text, ('manager'::character varying)::text, ('admin'::character varying)::text, ('auditor'::character varying)::text])))",
       "columns": [
         "role"
       ],
@@ -1152,7 +1126,7 @@
       "table_name": "audit_log",
       "name": "audit_log_operation_check",
       "type": "c",
-      "definition": "CHECK (((operation)::text = ANY ((ARRAY['INSERT'::character varying, 'UPDATE'::character varying, 'DELETE'::character varying])::text[])))",
+      "definition": "CHECK (((operation)::text = ANY (ARRAY[('INSERT'::character varying)::text, ('UPDATE'::character varying)::text, ('DELETE'::character varying)::text])))",
       "columns": [
         "operation"
       ],
@@ -1231,7 +1205,7 @@
       "table_name": "bank_operation",
       "name": "bank_operation_operation_type_check",
       "type": "c",
-      "definition": "CHECK (((operation_type)::text = ANY ((ARRAY['loan_disbursement'::character varying, 'loan_payment'::character varying, 'deposit'::character varying, 'transfer'::character varying])::text[])))",
+      "definition": "CHECK (((operation_type)::text = ANY (ARRAY[('loan_disbursement'::character varying)::text, ('loan_payment'::character varying)::text, ('deposit'::character varying)::text, ('transfer'::character varying)::text])))",
       "columns": [
         "operation_type"
       ],
@@ -1634,7 +1608,7 @@
       "table_name": "loan",
       "name": "loan_status_check",
       "type": "c",
-      "definition": "CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'overdue'::character varying, 'closed'::character varying])::text[])))",
+      "definition": "CHECK (((status)::text = ANY (ARRAY[('active'::character varying)::text, ('overdue'::character varying)::text, ('closed'::character varying)::text])))",
       "columns": [
         "status"
       ],
@@ -1797,7 +1771,7 @@
       "table_name": "loan_application",
       "name": "loan_application_status_check",
       "type": "c",
-      "definition": "CHECK (((status)::text = ANY ((ARRAY['new'::character varying, 'approved'::character varying, 'rejected'::character varying])::text[])))",
+      "definition": "CHECK (((status)::text = ANY (ARRAY[('new'::character varying)::text, ('approved'::character varying)::text, ('rejected'::character varying)::text])))",
       "columns": [
         "status"
       ],
@@ -1918,88 +1892,6 @@
       "references_columns": []
     },
     {
-      "table_name": "loan_borrower",
-      "name": "loan_borrower_client_id_fkey",
-      "type": "f",
-      "definition": "FOREIGN KEY (client_id) REFERENCES client(client_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
-      "columns": [
-        "client_id"
-      ],
-      "references_table": "client",
-      "references_columns": [
-        "client_id"
-      ]
-    },
-    {
-      "table_name": "loan_borrower",
-      "name": "loan_borrower_client_id_not_null",
-      "type": "n",
-      "definition": "NOT NULL client_id",
-      "columns": [
-        "client_id"
-      ],
-      "references_table": null,
-      "references_columns": []
-    },
-    {
-      "table_name": "loan_borrower",
-      "name": "loan_borrower_loan_id_fkey",
-      "type": "f",
-      "definition": "FOREIGN KEY (loan_id) REFERENCES loan(loan_id) ON UPDATE RESTRICT ON DELETE CASCADE",
-      "columns": [
-        "loan_id"
-      ],
-      "references_table": "loan",
-      "references_columns": [
-        "loan_id"
-      ]
-    },
-    {
-      "table_name": "loan_borrower",
-      "name": "loan_borrower_loan_id_not_null",
-      "type": "n",
-      "definition": "NOT NULL loan_id",
-      "columns": [
-        "loan_id"
-      ],
-      "references_table": null,
-      "references_columns": []
-    },
-    {
-      "table_name": "loan_borrower",
-      "name": "loan_borrower_pkey",
-      "type": "p",
-      "definition": "PRIMARY KEY (loan_id, client_id)",
-      "columns": [
-        "loan_id",
-        "client_id"
-      ],
-      "references_table": null,
-      "references_columns": []
-    },
-    {
-      "table_name": "loan_borrower",
-      "name": "loan_borrower_role_check",
-      "type": "c",
-      "definition": "CHECK (((role)::text = ANY ((ARRAY['co_borrower'::character varying, 'guarantor'::character varying])::text[])))",
-      "columns": [
-        "role"
-      ],
-      "references_table": null,
-      "references_columns": []
-    },
-    {
-      "table_name": "loan_borrower",
-      "name": "loan_borrower_role_not_null",
-      "type": "n",
-      "definition": "NOT NULL role",
-      "columns": [
-        "role"
-      ],
-      "references_table": null,
-      "references_columns": []
-    },
-    {
       "table_name": "loan_product",
       "name": "loan_product_check",
       "type": "c",
@@ -2103,7 +1995,7 @@
       "table_name": "loan_product",
       "name": "loan_product_product_type_check",
       "type": "c",
-      "definition": "CHECK (((product_type)::text = ANY ((ARRAY['consumer'::character varying, 'mortgage'::character varying, 'installment'::character varying])::text[])))",
+      "definition": "CHECK (((product_type)::text = ANY (ARRAY[('consumer'::character varying)::text, ('mortgage'::character varying)::text, ('installment'::character varying)::text])))",
       "columns": [
         "product_type"
       ],
@@ -2421,7 +2313,7 @@
       "table_name": "penalty",
       "name": "penalty_status_check",
       "type": "c",
-      "definition": "CHECK (((status)::text = ANY ((ARRAY['accrued'::character varying, 'waived'::character varying])::text[])))",
+      "definition": "CHECK (((status)::text = ANY (ARRAY[('accrued'::character varying)::text, ('waived'::character varying)::text])))",
       "columns": [
         "status"
       ],
@@ -2542,7 +2434,7 @@
       "table_name": "person",
       "name": "person_phone_11",
       "type": "c",
-      "definition": "CHECK (((phone)::text ~ '^(\\+7|8)[0-9]{10}$'::text))",
+      "definition": "CHECK (((phone)::text ~ '^(\\+7|8)[0-9]{10}$'::text)) NOT VALID",
       "columns": [
         "phone"
       ],

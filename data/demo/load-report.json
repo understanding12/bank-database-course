@@ -11,7 +11,6 @@
     "loan": 94,
     "loan_application": 104,
     "loan_balance": 94,
-    "loan_borrower": 14,
     "loan_product": 3,
     "payment": 186,
     "payment_schedule": 6510,
@@ -45,7 +44,7 @@
   "profile": "demo",
   "seed": 20261115,
   "batches": 4,
-  "duration_seconds": 0.37,
+  "duration_seconds": 0.248,
   "rejected_rows": 0,
   "volume_passed": true
 }

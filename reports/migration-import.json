@@ -2,12 +2,7 @@
   "date": "2026-12-25",
   "migration_to_current": {
     "files": [
-      "migrations/normalize.sql",
-      "sql/04_reports.sql",
-      "sql/02_operations.sql",
-      "sql/03_triggers.sql",
-      "sql/05_indexes.sql",
-      "sql/06_access.sql"
+      "migrations/single_borrower.sql"
     ],
     "preserved_tables": [
       "client",

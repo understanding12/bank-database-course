@@ -190,13 +190,6 @@ CREATE TABLE loan_balance (
     CONSTRAINT loan_balance_total_due_check CHECK ((total_due > (0)::numeric))
 );
 
-CREATE TABLE loan_borrower (
-    loan_id integer NOT NULL,
-    client_id integer NOT NULL,
-    role character varying(20) NOT NULL,
-    CONSTRAINT loan_borrower_role_check CHECK (((role)::text = ANY ((ARRAY['co_borrower'::character varying, 'guarantor'::character varying])::text[])))
-);
-
 CREATE SEQUENCE loan_loan_id_seq
     AS integer
     START WITH 1
@@ -388,9 +381,6 @@ ALTER TABLE ONLY loan_application
 ALTER TABLE ONLY loan_balance
     ADD CONSTRAINT loan_balance_pkey PRIMARY KEY (loan_id);
 
-ALTER TABLE ONLY loan_borrower
-    ADD CONSTRAINT loan_borrower_pkey PRIMARY KEY (loan_id, client_id);
-
 ALTER TABLE ONLY loan
     ADD CONSTRAINT loan_pkey PRIMARY KEY (loan_id);
 
@@ -468,12 +458,6 @@ ALTER TABLE ONLY loan_application
 
 ALTER TABLE ONLY loan_balance
     ADD CONSTRAINT loan_balance_loan_id_fkey FOREIGN KEY (loan_id) REFERENCES loan(loan_id) ON UPDATE RESTRICT ON DELETE CASCADE;
-
-ALTER TABLE ONLY loan_borrower
-    ADD CONSTRAINT loan_borrower_client_id_fkey FOREIGN KEY (client_id) REFERENCES client(client_id) ON UPDATE RESTRICT ON DELETE RESTRICT;
-
-ALTER TABLE ONLY loan_borrower
-    ADD CONSTRAINT loan_borrower_loan_id_fkey FOREIGN KEY (loan_id) REFERENCES loan(loan_id) ON UPDATE RESTRICT ON DELETE CASCADE;
 
 ALTER TABLE ONLY payment
     ADD CONSTRAINT payment_operation_id_fkey FOREIGN KEY (operation_id) REFERENCES bank_operation(operation_id) ON UPDATE RESTRICT ON DELETE RESTRICT;

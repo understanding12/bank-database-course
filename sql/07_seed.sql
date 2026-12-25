@@ -99,9 +99,6 @@ INSERT INTO loan_balance (loan_id, total_due, paid) VALUES
 	(2, 5250000.00, 87500.00),
 	(1, 141600.00, 35400.00);
 
-INSERT INTO loan_borrower (loan_id, client_id, role) VALUES
-	(2, 1, 'co_borrower');
-
 INSERT INTO payment_schedule (schedule_id, loan_id, payment_no, due_date, amount_due) VALUES
 	(1, 1, 1, '2026-02-15', 11800.00),
 	(2, 1, 2, '2026-03-15', 11800.00),

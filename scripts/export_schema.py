@@ -51,7 +51,6 @@ def dot(data, compact=False):
         "product_rate": "#f5eedb",
         "loan_application": "#e4f1e7",
         "loan": "#e4f1e7",
-        "loan_borrower": "#e4f1e7",
         "loan_balance": "#e4f1e7",
         "payment_schedule": "#fff0dd",
         "payment": "#fff0dd",

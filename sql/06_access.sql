@@ -34,7 +34,6 @@ GRANT SELECT ON TABLE ledger_entry TO bank_app;
 GRANT SELECT ON TABLE loan TO bank_app;
 GRANT SELECT ON TABLE loan_application TO bank_app;
 GRANT SELECT ON TABLE loan_balance TO bank_app;
-GRANT SELECT ON TABLE loan_borrower TO bank_app;
 GRANT SELECT ON TABLE loan_product TO bank_app;
 GRANT SELECT ON TABLE payment TO bank_app;
 GRANT SELECT ON TABLE payment_schedule TO bank_app;

@@ -130,12 +130,6 @@ def load(folder: Path, dsn, batch_size=50):
                             "SELECT decide_application(%s,%s,true,%s,%s)",
                             (app, employees[ix % len(employees)], rate, issued),
                         ).fetchone()[0]
-                        if ix % 7 == 0:
-                            other = mapping[(ext % len(mapping)) + 1]
-                            c.execute(
-                                "INSERT INTO loan_borrower VALUES(%s,%s,'guarantor')",
-                                (loan, other),
-                            )
                         schedule = c.execute(
                             "SELECT schedule_id,due_date,amount_due FROM payment_schedule WHERE loan_id=%s ORDER BY payment_no",
                             (loan,),

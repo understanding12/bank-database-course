@@ -13,7 +13,6 @@ ledger_entry [label=<<TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDIN
 loan [label=<<TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#9babb0"><TR><TD COLSPAN="3" BGCOLOR="#e4f1e7"><B>loan</B></TD></TR></TABLE>>];
 loan_application [label=<<TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#9babb0"><TR><TD COLSPAN="3" BGCOLOR="#e4f1e7"><B>loan_application</B></TD></TR></TABLE>>];
 loan_balance [label=<<TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#9babb0"><TR><TD COLSPAN="3" BGCOLOR="#e4f1e7"><B>loan_balance</B></TD></TR></TABLE>>];
-loan_borrower [label=<<TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#9babb0"><TR><TD COLSPAN="3" BGCOLOR="#e4f1e7"><B>loan_borrower</B></TD></TR></TABLE>>];
 loan_product [label=<<TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#9babb0"><TR><TD COLSPAN="3" BGCOLOR="#f5eedb"><B>loan_product</B></TD></TR></TABLE>>];
 payment [label=<<TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#9babb0"><TR><TD COLSPAN="3" BGCOLOR="#fff0dd"><B>payment</B></TD></TR></TABLE>>];
 payment_schedule [label=<<TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#9babb0"><TR><TD COLSPAN="3" BGCOLOR="#fff0dd"><B>payment_schedule</B></TD></TR></TABLE>>];
@@ -34,8 +33,6 @@ account -> loan_application [arrowtail=teetee,arrowhead=odotcrow];
 employee -> loan_application [arrowtail=odottee,arrowhead=odotcrow];
 loan_product -> loan_application [arrowtail=teetee,arrowhead=odotcrow];
 loan -> loan_balance [arrowtail=teetee,arrowhead=odottee];
-client -> loan_borrower [arrowtail=teetee,arrowhead=odotcrow];
-loan -> loan_borrower [arrowtail=teetee,arrowhead=odotcrow];
 bank_operation -> payment [arrowtail=teetee,arrowhead=odottee];
 payment_schedule -> payment [arrowtail=teetee,arrowhead=odotcrow];
 loan -> payment_schedule [arrowtail=teetee,arrowhead=odotcrow];
