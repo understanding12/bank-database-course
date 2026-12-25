@@ -169,7 +169,9 @@ async function api(path, method = "GET", data) {
           })
           .join("\n")
       : result.detail;
-    throw new Error(detail || `Ошибка ${response.status}`);
+    const error = new Error(detail || `Ошибка ${response.status}`);
+    error.status = response.status;
+    throw error;
   }
   return result;
 }
@@ -413,6 +415,7 @@ function formModal(title, fields, onSubmit, success, refresh = render) {
   form.append(controls);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (submit.disabled) return;
     submit.disabled = true;
     error.hidden = true;
     try {
@@ -558,20 +561,72 @@ function openAccount(clientId) {
   return api("/accounts", "POST", { client_id: clientId });
 }
 
+async function accountOwner(id) {
+  try {
+    const owner = await api(`/clients/${id}`);
+    return owner.full_name;
+  } catch (err) {
+    if (err.status === 404)
+      throw new Error(`Клиент № ${id} не найден. Проверьте ID в разделе «Клиенты».`);
+    throw err;
+  }
+}
+
 function accountCreate(source) {
-  const clientId = source?.client_id;
+  const clientId = source?.client_id || (user.role === "client" ? user.client_id : null);
   const client = clientIdField(clientId);
-  if (!clientId && employee())
-    client.querySelector("input").value = filters.client_id || "";
-  const fields = [client];
-  if (source?.full_name) fields.unshift(element("p", source.full_name, "hint"));
-  formModal(
+  const input = client.querySelector("input");
+  if (!clientId) input.value = filters.client_id || "";
+  const hint = element("p", "", "hint");
+  hint.setAttribute("aria-live", "polite");
+  const form = formModal(
     clientId ? `Открыть счёт клиенту № ${clientId}` : "Открыть счёт",
-    fields,
-    (data) => openAccount(data.client_id),
+    [client, hint],
+    () => {
+      input.readOnly = true;
+      return openAccount(input.valueAsNumber).finally(() => {
+        input.readOnly = Boolean(clientId);
+      });
+    },
     (r) => `Открыт счёт ${r.account_number} (ID ${r.account_id})`,
-    (r) => navigate("accounts", "Счета", { q: r.account_number }),
+    () => navigate("accounts", "Счета", { client_id: input.value, direction: "desc" }),
   );
+  const submit = form.querySelector('[type="submit"]');
+  submit.textContent = "Открыть счёт";
+  let timer;
+  let revision = 0;
+  const checkOwner = async () => {
+    const id = input.valueAsNumber;
+    const current = ++revision;
+    clearTimeout(timer);
+    submit.disabled = true;
+    if (!input.validity.valid || !Number.isInteger(id)) {
+      hint.textContent = "Введите ID из раздела «Клиенты». У одного клиента может быть несколько счетов.";
+      return;
+    }
+    hint.textContent = "Проверяем владельца счёта…";
+    try {
+      const name = await accountOwner(id);
+      if (current !== revision) return;
+      hint.textContent = `Владелец нового счёта — ${name} (ID ${id}).`;
+      submit.disabled = false;
+    } catch (err) {
+      if (current === revision) hint.textContent = err.message;
+    }
+  };
+  input.addEventListener("input", () => {
+    ++revision;
+    submit.disabled = true;
+    form.querySelector(".error").hidden = true;
+    hint.textContent = "Проверяем владельца счёта…";
+    clearTimeout(timer);
+    timer = setTimeout(checkOwner, 200);
+  });
+  $("modal").addEventListener("close", () => {
+    clearTimeout(timer);
+    ++revision;
+  }, { once: true });
+  checkOwner();
 }
 
 function openForClient(row) {
@@ -664,6 +719,7 @@ async function renderAccounts() {
           );
         if (employee() && row.account_type === "client")
           a.push(
+            button("Открыть ещё один счёт", () => accountCreate(row)),
             button("Номер", () =>
               formModal(
                 "Изменить номер счёта",
@@ -802,12 +858,14 @@ async function applicationCreate(source) {
     }
     hint.textContent = "Загружаем счета клиента…";
     try {
+      const name = await accountOwner(clientId);
+      if (current !== requestId) return;
       const rows = await ownAccounts(clientId);
       if (current !== requestId) return;
       addAccount.disabled = false;
       if (!rows.length) {
         hint.textContent =
-          "У клиента пока нет счетов. Откройте первый счёт ниже.";
+          `${name}. У клиента пока нет счетов. Откройте первый счёт ниже.`;
         return;
       }
       if (rows.length > 1) accounts.add(new Option("Выберите счёт", ""));
@@ -816,10 +874,10 @@ async function applicationCreate(source) {
       if (source?.account_id && clientId === source.client_id)
         accounts.value = source.account_id;
       accounts.disabled = submit.disabled = false;
-      hint.textContent =
+      hint.textContent = name + ". " + (
         rows.length === 1
           ? "Выбран единственный счёт клиента."
-          : "Сверьте номер счёта перед выдачей.";
+          : "Сверьте номер счёта перед выдачей.");
     } catch (err) {
       if (current === requestId) hint.textContent = err.message;
     }

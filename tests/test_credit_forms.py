@@ -301,3 +301,26 @@ def test_arrears_access_and_closed_contract(api):
     route = f"/applications/{res.json()['application_id']}/arrears"
     assert c.get(route, headers=h["client"]).status_code == 403
     assert c.get(route, headers=manager).json()["contracts"] == []
+
+
+def test_manager_uses_client_id_for_second_account(api):
+    c, h = api
+    manager = h["manager"]
+    accounts = c.get("/accounts?limit=100", headers=manager).json()
+    owner = next(a["client_id"] for a in accounts if a["account_type"] == "client")
+    before = {a["account_id"] for a in accounts if a["client_id"] == owner}
+    assert before
+    missing = {"client_id": 2147483647}
+    response = c.post("/accounts", headers=manager, json=missing)
+    assert response.status_code == 404
+    assert "Клиент" in response.json()["detail"]
+    assert c.post("/accounts", headers=h["client"], json=missing).status_code == 403
+    assert c.post("/accounts", headers=h["auditor"], json={"client_id": owner}).status_code == 403
+    assert c.get(f"/clients/{owner}", headers=manager).json()["full_name"]
+    result = c.post("/accounts", headers=manager, json={"client_id": owner})
+    assert result.status_code == 201, result.text
+    new_id = result.json()["account_id"]
+    assert new_id not in before
+    rows = c.get(f"/accounts?client_id={owner}&limit=100", headers=manager).json()
+    assert {row["account_id"] for row in rows} == before | {new_id}
+    assert all(row["client_id"] == owner for row in rows)

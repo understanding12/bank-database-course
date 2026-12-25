@@ -137,6 +137,14 @@ async def database_error(request, error):
             "40001": "Конфликт транзакций, повторите запрос",
         }.get(error.sqlstate, "Ошибка базы данных")
     )
+    if (
+        error.sqlstate == "23503"
+        and error.diag.constraint_name == "account_client_id_fkey"
+        and request.method == "POST"
+        and request.url.path == "/accounts"
+    ):
+        message = "Клиент с таким ID не найден. Проверьте ID в разделе «Клиенты»."
+        return JSONResponse(status_code=404, content={"detail": message})
     if error.sqlstate == "23505":
         name = error.diag.constraint_name or ""
         if "email" in name:
