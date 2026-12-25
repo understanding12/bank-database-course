@@ -379,6 +379,46 @@ def application(application_id: int, user=Depends(identity)):
         )
 
 
+CONTRACTS_TODAY = """
+    WITH paid AS (
+        SELECT schedule_id, SUM(amount) AS amount
+        FROM payment WHERE paid_at <= CURRENT_DATE GROUP BY schedule_id
+    ), overdue AS (
+        SELECT s.loan_id, SUM(s.amount_due - COALESCE(p.amount, 0)) AS past_due
+        FROM payment_schedule s LEFT JOIN paid p USING (schedule_id)
+        WHERE s.due_date < CURRENT_DATE AND s.amount_due > COALESCE(p.amount, 0)
+        GROUP BY s.loan_id
+    )
+    SELECT r.loan_id, r.client_id, r.employee_id, r.product_id, r.client_name,
+           r.employee_name, r.title, r.amount,
+           CASE WHEN r.status = 'closed' THEN 'closed'
+                WHEN o.past_due > 0 THEN 'overdue' ELSE 'active' END AS status,
+           r.issue_date, r.remaining,
+           CASE WHEN r.status = 'closed' THEN 0 ELSE COALESCE(o.past_due,0) END AS past_due
+    FROM report_contracts r LEFT JOIN overdue o USING (loan_id)
+    WHERE r.issue_date <= CURRENT_DATE
+"""
+
+
+@app.get("/applications/{application_id}/arrears", tags=["Заявки"])
+def application_arrears(application_id: int, user=Depends(identity)):
+    with database(user) as connection:
+        request = check_object(
+            connection, user, "v_application", "application_id", application_id
+        )
+        rows = connection.execute(
+            f"""SELECT loan_id, title, amount, status, past_due
+                FROM ({CONTRACTS_TODAY}) AS contracts
+                WHERE client_id=%s AND status='overdue'
+                ORDER BY loan_id""",
+            (request["client_id"],),
+        ).fetchall()
+        return {
+            "on": connection.execute("SELECT CURRENT_DATE AS today").fetchone()["today"],
+            "contracts": rows,
+        }
+
+
 @app.patch("/applications/{application_id}", tags=["Заявки"])
 def change_application(
     application_id: int, data: ApplicationUpdate, user=Depends(identity)
@@ -592,7 +632,9 @@ def report(
 ):
     allowed(user, "manager", "admin", "auditor")
     on = on or date.today()
-    if report == "portfolio":
+    if report == "contracts":
+        query, args = CONTRACTS_TODAY + " ORDER BY loan_id", ()
+    elif report == "portfolio":
         query, args = "SELECT * FROM report_portfolio(%s) ORDER BY product_id", (on,)
     elif report == "monthly":
         query, args = (

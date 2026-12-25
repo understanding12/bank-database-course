@@ -52,6 +52,7 @@ const labels = {
   total_due: "К оплате, ₽",
   paid: "Оплачено, ₽",
   remaining: "Остаток, ₽",
+  past_due: "Просрочено, ₽",
   unpaid_items: "Не оплачено пунктов",
   payment_no: "Пункт",
   due_date: "Дата платежа",
@@ -83,6 +84,7 @@ const labels = {
   changed_by: "Субъект",
 };
 const moneyKeys = new Set([
+  "past_due",
   "balance",
   "amount",
   "amount_due",
@@ -281,10 +283,10 @@ async function enterWorkspace() {
     ],
   );
 }
-async function navigate(id, title) {
+async function navigate(id, title, initialFilters = {}) {
   page = id;
   offset = 0;
-  filters = {};
+  filters = initialFilters;
   $("page-title").textContent = title;
   $("notice").hidden = true;
   $("navigation")
@@ -374,20 +376,6 @@ function table(rows, columns, actions) {
             `status-pill ${["overdue", "new"].includes(row[key]) ? "warn" : row[key] === "rejected" ? "bad" : ""}`,
           ),
         );
-        if (row.status === "rejected" && row.application_id)
-          cell.append(
-            " ",
-            button("Причина", () =>
-              openModal(
-                `Причина отказа по заявке № ${row.application_id}`,
-                element(
-                  "p",
-                  row.rejection_reason ||
-                    "Решение принято до введения обязательной причины отказа.",
-                ),
-              ),
-            ),
-          );
       }
       if (key === "amount_delta")
         cell.classList.add(Number(row[key]) > 0 ? "positive" : "negative");
@@ -410,7 +398,7 @@ function openModal(title, content, wide = false) {
   $("modal").classList.toggle("wide-dialog", wide);
   if (!$("modal").open) $("modal").showModal();
 }
-function formModal(title, fields, onSubmit, success) {
+function formModal(title, fields, onSubmit, success, refresh = render) {
   const form = element("form"),
     error = element("p", undefined, "error");
   error.hidden = true;
@@ -430,12 +418,12 @@ function formModal(title, fields, onSubmit, success) {
     try {
       const result = await onSubmit(Object.fromEntries(new FormData(form)));
       $("modal").close();
+      await refresh(result);
       showNotice(
         typeof success === "function"
           ? success(result)
           : success || "Операция выполнена",
       );
-      await render();
     } catch (err) {
       error.textContent = err.message;
       error.hidden = false;
@@ -558,21 +546,36 @@ async function ownAccounts(clientId) {
   } while (batch.length === 100);
   return accounts.filter((a) => a.account_type === "client");
 }
-function clientIdField() {
+function clientIdField(clientId) {
   return field("client_id", "ID клиента", "number", {
-    value: user.client_id || "",
+    value: clientId || user.client_id || "",
     min: 1,
-    readonly: user.role === "client",
+    readonly: Boolean(clientId) || user.role === "client",
   });
 }
 
-function accountCreate() {
+function openAccount(clientId) {
+  return api("/accounts", "POST", { client_id: clientId });
+}
+
+function accountCreate(source) {
+  const clientId = source?.client_id;
+  const client = clientIdField(clientId);
+  if (!clientId && employee())
+    client.querySelector("input").value = filters.client_id || "";
+  const fields = [client];
+  if (source?.full_name) fields.unshift(element("p", source.full_name, "hint"));
   formModal(
-    "Открыть счёт",
-    [clientIdField()],
-    (d) => api("/accounts", "POST", d),
+    clientId ? `Открыть счёт клиенту № ${clientId}` : "Открыть счёт",
+    fields,
+    (data) => openAccount(data.client_id),
     (r) => `Открыт счёт ${r.account_number} (ID ${r.account_id})`,
+    (r) => navigate("accounts", "Счета", { q: r.account_number }),
   );
+}
+
+function openForClient(row) {
+  return button("Открыть счёт", () => accountCreate(row));
 }
 function deposit(row) {
   formModal(
@@ -621,7 +624,7 @@ async function renderAccounts() {
     p = panel("Счета");
   if (canWrite()) {
     const a = element("div", undefined, "actions");
-    a.append(button("+ Открыть счёт", accountCreate, "primary"));
+    a.append(button("+ Открыть счёт", () => accountCreate(), "primary"));
     p.append(a);
   }
   p.append(
@@ -705,12 +708,38 @@ async function renderAccounts() {
   }
   return p;
 }
+function accountTitle(row) {
+  return `${row.account_number} · ID ${row.account_id} · ${currency(row.balance)}`;
+}
+
 async function applicationCreate(source) {
   const ps = await products();
   const client = clientIdField();
   const clientInput = client.querySelector("input");
   const account = field("account_id", "Счёт зачисления", "select");
   const accounts = account.querySelector("select");
+  const addAccount = button("Открыть новый счёт", async () => {
+    if (!clientInput.reportValidity() || addAccount.disabled) return;
+    const clientId = clientInput.valueAsNumber;
+    addAccount.disabled = submit.disabled = true;
+    clientInput.readOnly = true;
+    hint.textContent = "Открываем счёт…";
+    try {
+      const created = await openAccount(clientId);
+      if (!form.isConnected || !$("modal").open) return;
+      const title = accountTitle({ ...created, balance: 0 });
+      accounts.add(new Option(title, created.account_id));
+      accounts.value = created.account_id;
+      accounts.disabled = false;
+      hint.textContent = `Открыт и выбран счёт ${created.account_number} клиента № ${clientId}.`;
+    } catch (err) {
+      hint.textContent = err.message;
+    } finally {
+      clientInput.readOnly = user.role === "client";
+      addAccount.disabled = false;
+      submit.disabled = accounts.disabled;
+    }
+  }, "link-button");
   const hint = element("p", "", "hint");
   hint.setAttribute("aria-live", "polite");
   const product = field("product_id", "Тип кредита", "select", {
@@ -724,9 +753,9 @@ async function applicationCreate(source) {
   const conditions = element("p", "", "hint");
   const form = formModal(
     "Новая кредитная заявка",
-    [client, account, hint, product, amount, term, conditions],
+    [client, account, hint, addAccount, product, amount, term, conditions],
     (d) => {
-      if (!d.account_id || accounts.disabled)
+      if (!d.account_id || accounts.disabled || addAccount.disabled)
         throw new Error("Выберите счёт клиента");
       return api("/applications", "POST", d);
     },
@@ -766,7 +795,7 @@ async function applicationCreate(source) {
     const current = ++requestId;
     clearTimeout(timer);
     accounts.replaceChildren();
-    accounts.disabled = submit.disabled = true;
+    addAccount.disabled = accounts.disabled = submit.disabled = true;
     if (!clientInput.validity.valid || !Number.isInteger(clientId)) {
       hint.textContent = "Укажите ID клиента, чтобы выбрать его счёт.";
       return;
@@ -775,16 +804,15 @@ async function applicationCreate(source) {
     try {
       const rows = await ownAccounts(clientId);
       if (current !== requestId) return;
+      addAccount.disabled = false;
       if (!rows.length) {
         hint.textContent =
-          "У клиента нет счетов. Сначала откройте счёт в разделе «Счета».";
+          "У клиента пока нет счетов. Откройте первый счёт ниже.";
         return;
       }
       if (rows.length > 1) accounts.add(new Option("Выберите счёт", ""));
-      for (const row of rows) {
-        const title = `${row.account_number} · ID ${row.account_id} · ${currency(row.balance)}`;
-        accounts.add(new Option(title, row.account_id));
-      }
+      for (const row of rows)
+        accounts.add(new Option(accountTitle(row), row.account_id));
       if (source?.account_id && clientId === source.client_id)
         accounts.value = source.account_id;
       accounts.disabled = submit.disabled = false;
@@ -799,7 +827,7 @@ async function applicationCreate(source) {
   clientInput.addEventListener("input", () => {
     ++requestId;
     accounts.replaceChildren();
-    accounts.disabled = submit.disabled = true;
+    addAccount.disabled = accounts.disabled = submit.disabled = true;
     hint.textContent = "Выбираем счета для нового клиента…";
     clearTimeout(timer);
     timer = setTimeout(updateAccounts, 200);
@@ -815,6 +843,43 @@ async function applicationCreate(source) {
   );
   await updateAccounts();
 }
+function applicationArrears(row) {
+  return api(`/applications/${row.application_id}/arrears`);
+}
+
+function arrearsText(contract) {
+  return `Договор № ${contract.loan_id} просрочен. ${contract.title}, сумма кредита ${currency(contract.amount)}, просрочено ${currency(contract.past_due)}.`;
+}
+
+async function showRejection(row) {
+  const content = element("div");
+  const title = `Причина отказа по заявке № ${row.application_id}`;
+  if (row.rejection_reason) {
+    content.append(element("strong", "Причина при отказе"), element("p", row.rejection_reason));
+  }
+  const details = element("section");
+  details.setAttribute("aria-live", "polite");
+  details.textContent = "Проверяем просрочку клиента…";
+  content.append(details);
+  openModal(title, content, true);
+  try {
+    const { on, contracts } = await applicationArrears(row);
+    const date = new Date(on + "T00:00:00").toLocaleDateString("ru-RU");
+    details.replaceChildren(element("h3", `Просрочка клиента № ${row.client_id} на ${date}`));
+    if (!contracts.length) {
+      if (!row.rejection_reason) content.prepend(element("p", "Причина при отказе не записана."));
+      details.append(element("p", "Просроченных платежей на сегодня нет."));
+      return;
+    }
+    details.append(
+      table(contracts, ["loan_id", "status", "title", "amount", "past_due"]),
+      element("p", "Сумма — сколько выдали по договору. Просрочено — невнесённая часть платежей, срок которых уже прошёл.", "hint"),
+    );
+  } catch (err) {
+    details.textContent = `Не удалось получить задолженность: ${err.message}`;
+  }
+}
+
 async function decide(row) {
   const ps = await products();
   const prod = ps.find((p) => p.product_id === row.product_id);
@@ -824,14 +889,12 @@ async function decide(row) {
       : prod?.product_type === "mortgage"
         ? 10
         : 18;
-  const overdue = await api(`/loans?client_id=${row.client_id}&status=overdue`);
-  const suggestion = overdue
-    .map((l) => {
-      const title = ps.find((p) => p.product_id === l.product_id)?.title;
-      return `Просрочка по договору № ${l.loan_id} (${title}): выдано ${currency(l.amount)}, остаток долга ${currency(l.remaining)}`;
-    })
-    .join("; ")
-    .slice(0, 500);
+  const { contracts } = await applicationArrears(row);
+  const reasons = contracts.map(arrearsText).join(" ");
+  const suggestion =
+    reasons.length <= 500
+      ? reasons
+      : `Просрочены платежи по ${contracts.length} договорам. ${arrearsText(contracts[0])}`;
   const form = formModal(
     `Решение по заявке № ${row.application_id}`,
     [
@@ -939,7 +1002,10 @@ async function renderApplications() {
         "created_at",
       ],
       (row) => {
-        if (row.status !== "new" || !canWrite()) return [];
+        const accountActions = employee() ? [openForClient(row)] : [];
+        if (row.status === "rejected")
+          accountActions.unshift(button("Причина", () => showRejection(row)));
+        if (row.status !== "new" || !canWrite()) return accountActions;
         const a = [
           button("Править", () =>
             formModal(
@@ -970,7 +1036,7 @@ async function renderApplications() {
           a.unshift(
             button("Решение", () => safe(() => decide(row)), "primary"),
           );
-        return a;
+        return a.concat(accountActions);
       },
     ),
     paging(rows),
@@ -1157,6 +1223,7 @@ async function renderClients() {
         const a = [];
         if (employee())
           a.push(
+            openForClient(r),
             button("Заявка", () => safe(() => applicationCreate(r))),
             button("Править", () =>
               formModal(
@@ -1202,7 +1269,12 @@ async function renderReports() {
   sel.setAttribute("aria-label", "Отчёт");
   const dateInput = element("input");
   dateInput.type = "date";
-  dateInput.value = dateValue;
+  const updateReportDate = () => {
+    dateInput.disabled = sel.value === "contracts";
+    dateInput.value = dateInput.disabled ? today() : dateValue;
+  };
+  sel.addEventListener("change", updateReportDate);
+  updateReportDate();
   dateInput.setAttribute("aria-label", "Отчётная дата");
   controls.append(
     sel,
@@ -1233,7 +1305,9 @@ async function renderReports() {
       "p",
       selected === "cashflow"
         ? "Агрегированная сумма платежей по месяцу и продукту из MATERIALIZED VIEW."
-        : "Дата применяется в отчётах портфеля и месячной динамики.",
+        : selected === "contracts"
+          ? "Просрочка на сегодня. Сумма — сколько выдано, просрочено — сколько уже нужно было внести."
+          : "Дата применяется в отчётах портфеля и месячной динамики.",
       "hint",
     ),
   );

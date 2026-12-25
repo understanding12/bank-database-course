@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 import secrets
 
 import psycopg
@@ -236,3 +237,67 @@ def test_new_owner_visibility_through_account(api):
     assert c.get(url,headers=h["client"]).status_code==403
     assert c.delete(url,headers=h["client"]).status_code==403
     assert c.delete(url,headers=h["manager"]).status_code==200
+
+
+def test_manager_opens_additional_account_with_existing_application(api):
+    c, h = api
+    manager = h["manager"]
+    first = new_application(c, manager)
+    assert first.status_code == 201, first.text
+    url = f"/applications/{first.json()['application_id']}"
+    original = c.get(url, headers=manager).json()
+
+    opened = c.post("/accounts", headers=manager, json={"client_id": 1})
+    assert opened.status_code == 201, opened.text
+    account = opened.json()
+    assert account["account_id"] != original["account_id"]
+    own = c.get("/accounts?client_id=1&limit=100", headers=h["client"]).json()
+    assert {original["account_id"], account["account_id"]} <= {
+        row["account_id"] for row in own
+    }
+    second = new_application(c, manager, account_id=account["account_id"])
+    assert second.status_code == 201, second.text
+    new_url = f"/applications/{second.json()['application_id']}"
+    updated = c.get(new_url, headers=manager).json()
+    assert updated["client_id"] == original["client_id"] == 1
+    assert updated["account_id"] == account["account_id"]
+    assert c.get(url, headers=manager).json() == original
+
+
+def test_rejected_application_shows_only_current_client_arrears(api):
+    c, h = api
+    manager = h["manager"]
+    aid = new_application(c, h["client"]).json()["application_id"]
+    route = f"/applications/{aid}"
+    result = c.post(
+        route + "/decision", headers=manager,
+        json={"employee_id": 1, "approve": False, "reason": "Проверка дохода"},
+    )
+    assert result.status_code == 200
+    report = c.get("/reports/contracts?limit=100", headers=manager).json()
+    fields = ("loan_id", "status", "title", "amount", "past_due")
+    expected = [
+        {key: row[key] for key in fields} for row in report
+        if row["client_id"] == 1 and row["status"] == "overdue"
+    ]
+    data = c.get(route + "/arrears", headers=h["client"]).json()
+    assert data == c.get(route + "/arrears", headers=manager).json()
+    assert data["contracts"] == expected
+    assert data["on"] == date.today().isoformat()
+    schedule = c.get("/loans/1/schedule", headers=manager).json()
+    due = sum(Decimal(str(item["remaining"])) for item in schedule if item["due_date"] < data["on"])
+    assert due > 0
+    contract = next(row for row in expected if row["loan_id"] == 1)
+    assert Decimal(str(contract["past_due"])) == due
+    assert c.get(route, headers=manager).json()["rejection_reason"] == "Проверка дохода"
+
+
+def test_arrears_access_and_closed_contract(api):
+    c, h = api
+    manager = h["manager"]
+    account = c.get("/accounts?client_id=3", headers=manager).json()[0]
+    res = new_application(c, manager, client_id=3, account_id=account["account_id"])
+    assert res.status_code == 201, res.text
+    route = f"/applications/{res.json()['application_id']}/arrears"
+    assert c.get(route, headers=h["client"]).status_code == 403
+    assert c.get(route, headers=manager).json()["contracts"] == []
