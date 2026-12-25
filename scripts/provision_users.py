@@ -1,3 +1,5 @@
+"""Provision accounts for the demo using the owner connection and a local secret."""
+
 import os
 import sys
 from pathlib import Path

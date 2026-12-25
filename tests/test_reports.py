@@ -21,7 +21,7 @@ def test_known_employee_rank(c):
 
 def test_known_payment_running(c):
     rows = c.execute(
-        "SELECT amount,running_total FROM report_payment_running WHERE client_id=1 ORDER BY operation_id"
+        "SELECT amount,running_total FROM report_payment_running WHERE client_id=1 ORDER BY payment_id"
     ).fetchall()
     assert rows == [
         (Decimal("11800"), Decimal("11800")),

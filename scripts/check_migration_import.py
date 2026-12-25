@@ -1,3 +1,5 @@
+"""Check a v2 → v3 migration and rejection of an invalid CSV on an empty test database."""
+
 import argparse
 import csv
 from datetime import date
@@ -14,7 +16,7 @@ from psycopg import sql
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.bootstrap import bootstrap, schema_version
+from scripts.bootstrap import bootstrap, INITIAL, EXTENSION
 from pipeline.load import load
 from pipeline.validate import validate
 
@@ -23,34 +25,36 @@ def snapshot(connection):
     keys = [
         ("client", "client_id"),
         ("loan", "loan_id"),
-        ("payment", "operation_id"),
+        ("payment", "payment_id"),
         ("account", "account_id"),
     ]
-    migrated = connection.execute(
-        "SELECT to_regclass('v_contract') IS NOT NULL"
-    ).fetchone()[0]
     result = {}
     for table, key in keys:
-        relation = "v_contract" if table == "loan" and migrated else table
-        fields = "to_jsonb(t)-'payment_id'" if table == "payment" else "to_jsonb(t)"
         query = sql.SQL(
-            "SELECT count(*),md5(coalesce(string_agg(({})::text,'' ORDER BY {}),'')) FROM {} t"
-        ).format(sql.SQL(fields), sql.Identifier(key), sql.Identifier(relation))
+            "SELECT count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY {}),'')) FROM {} t"
+        ).format(sql.Identifier(key), sql.Identifier(table))
         result[table] = connection.execute(query).fetchone()
     return result
 
 
 def check(dsn):
-    with psycopg.connect(dsn) as connection:
-        if schema_version(connection) == 'empty':
-            raise RuntimeError("Укажите отдельную копию заполненной базы перед нормализацией")
-        if schema_version(connection) == 'current':
-            raise RuntimeError("Эта база уже обновлена")
+    with psycopg.connect(dsn, autocommit=True) as connection:
+        if connection.execute(
+            "SELECT count(*) FROM pg_tables WHERE schemaname='public'"
+        ).fetchone()[0]:
+            raise RuntimeError("Требуется новая контрольная база")
+        if not connection.execute(
+            "SELECT 1 FROM pg_roles WHERE rolname='bank_app'"
+        ).fetchone():
+            connection.execute(
+                "CREATE ROLE bank_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT"
+            )
+        for filename in INITIAL + EXTENSION:
+            connection.execute((ROOT / "sql" / filename).read_text())
+        connection.execute("COMMENT ON SCHEMA public IS 'bank-course-v2'")
         before = snapshot(connection)
     files = bootstrap(dsn, upgrade=True)
-    assert bootstrap(dsn, upgrade=True) == []
     with psycopg.connect(dsn) as connection:
-        assert schema_version(connection) == 'current'
         after = snapshot(connection)
         assert before == after
         assert connection.execute(
@@ -84,7 +88,7 @@ def check(dsn):
         assert snapshot(connection) == after
     return {
         "date": str(date.today()),
-        "migration_to_current": {
+        "migration_v2_to_v3": {
             "files": files,
             "preserved_tables": list(before),
             "counts": {k: v[0] for k, v in before.items()},

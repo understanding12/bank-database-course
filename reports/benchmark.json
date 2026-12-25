@@ -11,20 +11,20 @@
         "655"
       ],
       "before": {
-        "median_execution_ms": 0.428,
+        "median_execution_ms": 0.285,
         "execution_ms": [
-          0.437,
-          0.431,
-          0.421,
-          0.428,
-          0.424
+          0.266,
+          0.304,
+          0.29,
+          0.285,
+          0.282
         ],
         "planning_ms": [
-          0.02,
-          0.013,
-          0.013,
-          0.01,
-          0.01
+          0.017,
+          0.018,
+          0.012,
+          0.016,
+          0.011
         ],
         "plan": {
           "Plan": {
@@ -35,8 +35,8 @@
             "Total Cost": 290.14,
             "Plan Rows": 10,
             "Plan Width": 23,
-            "Actual Startup Time": 0.421,
-            "Actual Total Time": 0.422,
+            "Actual Startup Time": 0.279,
+            "Actual Total Time": 0.28,
             "Actual Rows": 8.0,
             "Actual Loops": 1,
             "Disabled": false,
@@ -60,8 +60,8 @@
                 "Total Cost": 290.14,
                 "Plan Rows": 10,
                 "Plan Width": 23,
-                "Actual Startup Time": 0.421,
-                "Actual Total Time": 0.421,
+                "Actual Startup Time": 0.279,
+                "Actual Total Time": 0.279,
                 "Actual Rows": 8.0,
                 "Actual Loops": 1,
                 "Disabled": false,
@@ -93,8 +93,8 @@
                     "Total Cost": 289.95,
                     "Plan Rows": 10,
                     "Plan Width": 23,
-                    "Actual Startup Time": 0.154,
-                    "Actual Total Time": 0.42,
+                    "Actual Startup Time": 0.092,
+                    "Actual Total Time": 0.278,
                     "Actual Rows": 8.0,
                     "Actual Loops": 1,
                     "Disabled": false,
@@ -127,26 +127,26 @@
             "Temp Read Blocks": 0,
             "Temp Written Blocks": 0
           },
-          "Planning Time": 0.01,
+          "Planning Time": 0.011,
           "Triggers": [],
-          "Execution Time": 0.424
+          "Execution Time": 0.282
         }
       },
       "after": {
-        "median_execution_ms": 0.008,
+        "median_execution_ms": 0.006,
         "execution_ms": [
-          0.012,
-          0.01,
           0.008,
+          0.006,
           0.007,
-          0.007
+          0.005,
+          0.005
         ],
         "planning_ms": [
-          0.019,
-          0.014,
-          0.011,
-          0.011,
-          0.01
+          0.015,
+          0.009,
+          0.01,
+          0.008,
+          0.007
         ],
         "plan": {
           "Plan": {
@@ -157,8 +157,8 @@
             "Total Cost": 35.55,
             "Plan Rows": 10,
             "Plan Width": 23,
-            "Actual Startup Time": 0.004,
-            "Actual Total Time": 0.005,
+            "Actual Startup Time": 0.003,
+            "Actual Total Time": 0.003,
             "Actual Rows": 8.0,
             "Actual Loops": 1,
             "Disabled": false,
@@ -182,8 +182,8 @@
                 "Total Cost": 35.55,
                 "Plan Rows": 10,
                 "Plan Width": 23,
-                "Actual Startup Time": 0.004,
-                "Actual Total Time": 0.004,
+                "Actual Startup Time": 0.003,
+                "Actual Total Time": 0.003,
                 "Actual Rows": 8.0,
                 "Actual Loops": 1,
                 "Disabled": false,
@@ -215,8 +215,8 @@
                     "Total Cost": 35.36,
                     "Plan Rows": 10,
                     "Plan Width": 23,
-                    "Actual Startup Time": 0.003,
-                    "Actual Total Time": 0.003,
+                    "Actual Startup Time": 0.002,
+                    "Actual Total Time": 0.002,
                     "Actual Rows": 8.0,
                     "Actual Loops": 1,
                     "Disabled": false,
@@ -281,9 +281,9 @@
             "Temp Read Blocks": 0,
             "Temp Written Blocks": 0
           },
-          "Planning Time": 0.01,
+          "Planning Time": 0.007,
           "Triggers": [],
-          "Execution Time": 0.007
+          "Execution Time": 0.005
         }
       }
     },
@@ -294,20 +294,20 @@
         "2026-12-01"
       ],
       "before": {
-        "median_execution_ms": 4.803,
+        "median_execution_ms": 3.478,
         "execution_ms": [
-          4.887,
-          4.87,
-          4.803,
-          4.78,
-          4.753
+          3.136,
+          3.168,
+          3.648,
+          3.478,
+          3.663
         ],
         "planning_ms": [
-          0.024,
-          0.021,
           0.018,
-          0.015,
-          0.014
+          0.036,
+          0.028,
+          0.044,
+          0.04
         ],
         "plan": {
           "Plan": {
@@ -316,12 +316,12 @@
             "Partial Mode": "Simple",
             "Parallel Aware": false,
             "Async Capable": false,
-            "Startup Cost": 2991.88,
-            "Total Cost": 3000.46,
-            "Plan Rows": 686,
+            "Startup Cost": 2993.11,
+            "Total Cost": 3002.82,
+            "Plan Rows": 777,
             "Plan Width": 44,
-            "Actual Startup Time": 4.619,
-            "Actual Total Time": 4.721,
+            "Actual Startup Time": 3.533,
+            "Actual Total Time": 3.633,
             "Actual Rows": 1024.0,
             "Actual Loops": 1,
             "Disabled": false,
@@ -352,10 +352,10 @@
                 "Alias": "payment_schedule",
                 "Startup Cost": 0.0,
                 "Total Cost": 2985.26,
-                "Plan Rows": 883,
+                "Plan Rows": 1046,
                 "Plan Width": 11,
-                "Actual Startup Time": 0.002,
-                "Actual Total Time": 4.453,
+                "Actual Startup Time": 0.004,
+                "Actual Total Time": 3.379,
                 "Actual Rows": 1024.0,
                 "Actual Loops": 1,
                 "Disabled": false,
@@ -386,26 +386,26 @@
             "Temp Read Blocks": 0,
             "Temp Written Blocks": 0
           },
-          "Planning Time": 0.014,
+          "Planning Time": 0.04,
           "Triggers": [],
-          "Execution Time": 4.753
+          "Execution Time": 3.663
         }
       },
       "after": {
-        "median_execution_ms": 0.485,
+        "median_execution_ms": 0.369,
         "execution_ms": [
-          0.529,
-          0.5,
-          0.485,
-          0.48,
-          0.477
+          0.476,
+          0.478,
+          0.369,
+          0.347,
+          0.346
         ],
         "planning_ms": [
+          0.022,
+          0.036,
           0.02,
-          0.017,
-          0.019,
-          0.016,
-          0.015
+          0.014,
+          0.012
         ],
         "plan": {
           "Plan": {
@@ -414,12 +414,12 @@
             "Partial Mode": "Simple",
             "Parallel Aware": false,
             "Async Capable": false,
-            "Startup Cost": 1030.21,
-            "Total Cost": 1040.15,
-            "Plan Rows": 795,
+            "Startup Cost": 1016.22,
+            "Total Cost": 1025.38,
+            "Plan Rows": 733,
             "Plan Width": 44,
-            "Actual Startup Time": 0.348,
-            "Actual Total Time": 0.447,
+            "Actual Startup Time": 0.253,
+            "Actual Total Time": 0.325,
             "Actual Rows": 1024.0,
             "Actual Loops": 1,
             "Disabled": false,
@@ -448,12 +448,12 @@
                 "Async Capable": false,
                 "Relation Name": "payment_schedule",
                 "Alias": "payment_schedule",
-                "Startup Cost": 19.32,
-                "Total Cost": 1022.14,
-                "Plan Rows": 1076,
+                "Startup Cost": 18.2,
+                "Total Cost": 1008.98,
+                "Plan Rows": 966,
                 "Plan Width": 11,
-                "Actual Startup Time": 0.045,
-                "Actual Total Time": 0.195,
+                "Actual Startup Time": 0.031,
+                "Actual Total Time": 0.142,
                 "Actual Rows": 1024.0,
                 "Actual Loops": 1,
                 "Disabled": false,
@@ -479,11 +479,11 @@
                     "Async Capable": false,
                     "Index Name": "idx_schedule_due",
                     "Startup Cost": 0.0,
-                    "Total Cost": 19.06,
-                    "Plan Rows": 1076,
+                    "Total Cost": 17.96,
+                    "Plan Rows": 966,
                     "Plan Width": 0,
-                    "Actual Startup Time": 0.023,
-                    "Actual Total Time": 0.023,
+                    "Actual Startup Time": 0.017,
+                    "Actual Total Time": 0.017,
                     "Actual Rows": 1024.0,
                     "Actual Loops": 1,
                     "Disabled": false,
@@ -516,48 +516,48 @@
             "Temp Read Blocks": 0,
             "Temp Written Blocks": 0
           },
-          "Planning Time": 0.015,
+          "Planning Time": 0.012,
           "Triggers": [],
-          "Execution Time": 0.477
+          "Execution Time": 0.346
         }
       }
     },
-    "account_applications": {
-      "sql": "SELECT application_id,created_at,amount,status FROM loan_application WHERE account_id=%s ORDER BY created_at DESC,application_id DESC LIMIT 20",
+    "client_contracts": {
+      "sql": "SELECT loan_id,issue_date,amount,status FROM loan WHERE client_id=%s ORDER BY issue_date DESC,loan_id DESC LIMIT 20",
       "parameters": [
-        "655"
+        "654"
       ],
       "before": {
-        "median_execution_ms": 0.065,
+        "median_execution_ms": 0.046,
         "execution_ms": [
-          0.067,
-          0.065,
-          0.069,
-          0.064,
-          0.063
+          0.047,
+          0.055,
+          0.044,
+          0.043,
+          0.046
         ],
         "planning_ms": [
+          0.017,
+          0.016,
           0.01,
-          0.008,
-          0.019,
-          0.008,
-          0.007
+          0.006,
+          0.006
         ],
         "plan": {
           "Plan": {
             "Node Type": "Limit",
             "Parallel Aware": false,
             "Async Capable": false,
-            "Startup Cost": 50.7,
-            "Total Cost": 50.71,
+            "Startup Cost": 65.57,
+            "Total Cost": 65.58,
             "Plan Rows": 3,
-            "Plan Width": 22,
-            "Actual Startup Time": 0.061,
-            "Actual Total Time": 0.061,
+            "Plan Width": 21,
+            "Actual Startup Time": 0.044,
+            "Actual Total Time": 0.044,
             "Actual Rows": 2.0,
             "Actual Loops": 1,
             "Disabled": false,
-            "Shared Hit Blocks": 28,
+            "Shared Hit Blocks": 43,
             "Shared Read Blocks": 0,
             "Shared Dirtied Blocks": 0,
             "Shared Written Blocks": 0,
@@ -573,23 +573,23 @@
                 "Parent Relationship": "Outer",
                 "Parallel Aware": false,
                 "Async Capable": false,
-                "Startup Cost": 50.7,
-                "Total Cost": 50.71,
+                "Startup Cost": 65.57,
+                "Total Cost": 65.58,
                 "Plan Rows": 3,
-                "Plan Width": 22,
-                "Actual Startup Time": 0.061,
-                "Actual Total Time": 0.061,
+                "Plan Width": 21,
+                "Actual Startup Time": 0.044,
+                "Actual Total Time": 0.044,
                 "Actual Rows": 2.0,
                 "Actual Loops": 1,
                 "Disabled": false,
                 "Sort Key": [
-                  "created_at DESC",
-                  "application_id DESC"
+                  "issue_date DESC",
+                  "loan_id DESC"
                 ],
                 "Sort Method": "quicksort",
                 "Sort Space Used": 25,
                 "Sort Space Type": "Memory",
-                "Shared Hit Blocks": 28,
+                "Shared Hit Blocks": 43,
                 "Shared Read Blocks": 0,
                 "Shared Dirtied Blocks": 0,
                 "Shared Written Blocks": 0,
@@ -605,20 +605,20 @@
                     "Parent Relationship": "Outer",
                     "Parallel Aware": false,
                     "Async Capable": false,
-                    "Relation Name": "loan_application",
-                    "Alias": "loan_application",
+                    "Relation Name": "loan",
+                    "Alias": "loan",
                     "Startup Cost": 0.0,
-                    "Total Cost": 50.67,
+                    "Total Cost": 65.55,
                     "Plan Rows": 3,
-                    "Plan Width": 22,
-                    "Actual Startup Time": 0.023,
-                    "Actual Total Time": 0.06,
+                    "Plan Width": 21,
+                    "Actual Startup Time": 0.02,
+                    "Actual Total Time": 0.044,
                     "Actual Rows": 2.0,
                     "Actual Loops": 1,
                     "Disabled": false,
-                    "Filter": "(account_id = '655'::smallint)",
-                    "Rows Removed by Filter": 1812,
-                    "Shared Hit Blocks": 28,
+                    "Filter": "(client_id = '654'::smallint)",
+                    "Rows Removed by Filter": 1802,
+                    "Shared Hit Blocks": 43,
                     "Shared Read Blocks": 0,
                     "Shared Dirtied Blocks": 0,
                     "Shared Written Blocks": 0,
@@ -645,25 +645,25 @@
             "Temp Read Blocks": 0,
             "Temp Written Blocks": 0
           },
-          "Planning Time": 0.007,
+          "Planning Time": 0.006,
           "Triggers": [],
-          "Execution Time": 0.063
+          "Execution Time": 0.046
         }
       },
       "after": {
         "median_execution_ms": 0.005,
         "execution_ms": [
-          0.007,
+          0.005,
+          0.004,
+          0.012,
           0.006,
-          0.005,
-          0.005,
           0.005
         ],
         "planning_ms": [
-          0.011,
+          0.008,
+          0.007,
+          0.019,
           0.01,
-          0.01,
-          0.009,
           0.009
         ],
         "plan": {
@@ -671,10 +671,10 @@
             "Node Type": "Limit",
             "Parallel Aware": false,
             "Async Capable": false,
-            "Startup Cost": 13.42,
-            "Total Cost": 13.42,
+            "Startup Cost": 13.98,
+            "Total Cost": 13.99,
             "Plan Rows": 3,
-            "Plan Width": 22,
+            "Plan Width": 21,
             "Actual Startup Time": 0.003,
             "Actual Total Time": 0.003,
             "Actual Rows": 2.0,
@@ -696,18 +696,18 @@
                 "Parent Relationship": "Outer",
                 "Parallel Aware": false,
                 "Async Capable": false,
-                "Startup Cost": 13.42,
-                "Total Cost": 13.42,
+                "Startup Cost": 13.98,
+                "Total Cost": 13.99,
                 "Plan Rows": 3,
-                "Plan Width": 22,
+                "Plan Width": 21,
                 "Actual Startup Time": 0.003,
                 "Actual Total Time": 0.003,
                 "Actual Rows": 2.0,
                 "Actual Loops": 1,
                 "Disabled": false,
                 "Sort Key": [
-                  "created_at DESC",
-                  "application_id DESC"
+                  "issue_date DESC",
+                  "loan_id DESC"
                 ],
                 "Sort Method": "quicksort",
                 "Sort Space Used": 25,
@@ -728,18 +728,18 @@
                     "Parent Relationship": "Outer",
                     "Parallel Aware": false,
                     "Async Capable": false,
-                    "Relation Name": "loan_application",
-                    "Alias": "loan_application",
+                    "Relation Name": "loan",
+                    "Alias": "loan",
                     "Startup Cost": 4.3,
-                    "Total Cost": 13.39,
+                    "Total Cost": 13.96,
                     "Plan Rows": 3,
-                    "Plan Width": 22,
+                    "Plan Width": 21,
                     "Actual Startup Time": 0.002,
                     "Actual Total Time": 0.002,
                     "Actual Rows": 2.0,
                     "Actual Loops": 1,
                     "Disabled": false,
-                    "Recheck Cond": "(account_id = '655'::smallint)",
+                    "Recheck Cond": "(client_id = '654'::smallint)",
                     "Rows Removed by Index Recheck": 0,
                     "Exact Heap Blocks": 2,
                     "Lossy Heap Blocks": 0,
@@ -759,7 +759,7 @@
                         "Parent Relationship": "Outer",
                         "Parallel Aware": false,
                         "Async Capable": false,
-                        "Index Name": "idx_application_account_recent",
+                        "Index Name": "idx_loan_client_date",
                         "Startup Cost": 0.0,
                         "Total Cost": 4.3,
                         "Plan Rows": 3,
@@ -769,7 +769,7 @@
                         "Actual Rows": 2.0,
                         "Actual Loops": 1,
                         "Disabled": false,
-                        "Index Cond": "(account_id = '655'::smallint)",
+                        "Index Cond": "(client_id = '654'::smallint)",
                         "Index Searches": 1,
                         "Shared Hit Blocks": 2,
                         "Shared Read Blocks": 0,
@@ -809,29 +809,29 @@
   },
   "statistics_estimates": {
     "account": 655,
-    "ledger_entry": 14556,
-    "loan": 1804,
-    "loan_product": 3,
     "client": 654,
-    "payment": 3554,
-    "penalty": 25352,
-    "payment_schedule": 136284,
-    "loan_application": 1814,
-    "mv_monthly_cashflow": 148,
-    "employee": 2,
-    "loan_balance": 1804,
-    "loan_borrower": 259,
-    "person": 655,
-    "app_session": 0,
-    "product_rate": 4,
     "app_user": 0,
+    "loan_application": 1814,
+    "person": 655,
+    "payment_schedule": 136284,
+    "loan_product": 3,
+    "loan_borrower": 259,
+    "product_rate": 4,
+    "app_session": 0,
+    "bank_operation": 7278,
+    "loan_balance": 1804,
+    "employee": 2,
+    "mv_monthly_cashflow": 148,
+    "loan": 1804,
+    "penalty": 25352,
     "audit_log": 18731,
-    "bank_operation": 7278
+    "ledger_entry": 14556,
+    "payment": 3554
   },
   "index_write_cost": {
     "operation": "UPDATE 1000 due_date values; each run rolled back",
-    "before_median_ms": 16.835,
-    "after_median_ms": 17.601
+    "before_median_ms": 11.605,
+    "after_median_ms": 12.793
   },
   "limitations": "Single local host and warm cache; no claim about 100 simultaneous users or production latency."
 }

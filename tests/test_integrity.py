@@ -10,7 +10,7 @@ def test_migration_preserves_lab_rows(c):
         "SELECT loan_id FROM loan WHERE loan_id<=4 ORDER BY 1"
     ).fetchall() == [(1,), (2,), (3,), (4,)]
     assert (
-        c.execute("SELECT count(*) FROM payment JOIN payment_schedule USING(schedule_id) WHERE loan_id<=4").fetchone()[0]
+        c.execute("SELECT count(*) FROM payment WHERE payment_id<=10").fetchone()[0]
         == 10
     )
     assert (
@@ -35,11 +35,11 @@ def test_issued_contract_atomic_and_exact_rounding(c, scenario):
 @pytest.mark.parametrize(
     "client,employee,product,amount,rate,term",
     [
-        (4, 1, 2, 100000, 20, 60),
-        (1, 1, 1, 100000, 30, 12),
-        (3, 2, 1, 100000, 20, 12),
-        (1, 1, 1, 100000, 20, 5),
-        (1, 1, 3, 100000, 1, 6),
+        (4, 1, 2, 100000, 20, 60),  # ипотека до 21 года
+        (1, 1, 1, 100000, 30, 12),  # ставка выше действующей
+        (3, 2, 1, 100000, 20, 12),  # сотрудник себе
+        (1, 1, 1, 100000, 20, 5),  # срок продукта
+        (1, 1, 3, 100000, 1, 6),  # ненулевая рассрочка
     ],
 )
 def test_application_issue_failure_rolls_back(
@@ -216,50 +216,3 @@ def test_runtime_cannot_read_credentials(c, table):
                     psycopg.sql.Identifier(table)
                 )
             )
-
-def test_normalized_keys_and_owner(c, scenario):
-    assert c.execute(
-        """SELECT client_id,account_id,application_id,amount,term_months
-           FROM v_contract WHERE loan_id=%s""", (scenario["loan"],)
-    ).fetchone() == (scenario["client"],scenario["account"],scenario["application"],200000,24)
-    for mutation, params in [
-        ("UPDATE account SET client_id=2 WHERE account_id=%s", (scenario["account"],)),
-        ("UPDATE loan_application SET amount=amount+1 WHERE application_id=%s", (scenario["application"],)),
-        ("UPDATE loan SET application_id=1 WHERE loan_id=%s", (scenario["loan"],)),
-    ]:
-        with pytest.raises(psycopg.errors.RaiseException), c.transaction():
-            c.execute(mutation,params)
-
-
-def test_payment_key_and_schedule_partial_payment(c, scenario):
-    for amount in (100, 200):
-        c.execute("CALL make_payment(%s,%s,'2026-02-01')", (scenario["loan"],amount))
-    assert c.execute(
-        """SELECT count(DISTINCT operation_id),sum(amount) FROM payment
-           JOIN payment_schedule USING(schedule_id) WHERE loan_id=%s AND payment_no=1""",
-        (scenario["loan"],)
-    ).fetchone() == (2,300)
-    assert c.execute(
-        """SELECT count(*) FROM payment p JOIN payment_schedule s USING(schedule_id)
-           JOIN ledger_entry e USING(operation_id) WHERE s.loan_id=%s""",
-        (scenario["loan"],)
-    ).fetchone()[0] == 4
-
-
-def test_v5_structure(c):
-    keys = c.execute(
-        """SELECT r.relname, array_agg(a.attname::text ORDER BY col.ord)
-           FROM pg_constraint k JOIN pg_class r ON r.oid=k.conrelid
-           CROSS JOIN LATERAL unnest(k.conkey) WITH ORDINALITY col(num,ord)
-           JOIN pg_attribute a ON a.attrelid=r.oid AND a.attnum=col.num
-           WHERE r.relname IN ('payment','penalty') AND k.contype='p'
-           AND r.relnamespace='public'::regnamespace GROUP BY 1 ORDER BY 1"""
-    ).fetchall()
-    assert dict(keys)=={"payment":["operation_id"],"penalty":["schedule_id","accrued_on"]}
-    assert not c.execute(
-        """SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND
-        ((table_name='person' AND column_name='full_name')
-        OR (table_name='loan_application' AND column_name='client_id')
-        OR (table_name='loan' AND column_name IN
-          ('employee_id','client_id','product_id','account_id','amount','term_months')))"""
-    ).fetchall()

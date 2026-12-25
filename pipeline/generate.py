@@ -1,3 +1,5 @@
+"""Детерминированный рецепт: записи CSV + seed + дата + контрольные суммы."""
+
 import argparse
 import csv
 from datetime import date, timedelta
@@ -33,9 +35,7 @@ def generate(
         w.writerow(
             [
                 "external_id",
-                "last_name",
-                "first_name",
-                "middle_name",
+                "full_name",
                 "passport",
                 "phone",
                 "birth_date",
@@ -43,15 +43,10 @@ def generate(
             ]
         )
         for i in range(1, people_n + 1):
-            parts = rng.choice(names).split(maxsplit=2)
-            if len(parts) < 2:
-                raise ValueError("В словаре нужны фамилия и имя")
             w.writerow(
                 [
                     i,
-                    parts[0],
-                    parts[1],
-                    parts[2] if len(parts) == 3 else "",
+                    rng.choice(names),
                     f"SYN{seed % 100000:05d}{i:07d}",
                     f"+7009{i:07d}",
                     date(1965 + i % 35, 1 + i % 12, 1 + i % 27),

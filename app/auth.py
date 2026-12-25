@@ -1,8 +1,9 @@
+"""Password verification and database-backed opaque sessions."""
+
 from datetime import date, datetime, timedelta, timezone
 import hashlib
 import secrets
 from typing import Annotated
-from pydantic import model_validator
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -31,32 +32,10 @@ class Login(BaseModel):
     password: Password
 
 
-NamePart = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
-
-
-class PersonName(BaseModel):
-    last_name: NamePart
-    first_name: NamePart
-    middle_name: NamePart | None = None
-
-    @model_validator(mode="before")
-    @classmethod
-    def read_previous_form(cls, values):
-        if not isinstance(values, dict):
-            return values
-        values = values.copy()
-        if "full_name" in values and not any(k in values for k in ("last_name", "first_name", "middle_name")):
-            legacy = values.pop("full_name")
-            if not isinstance(legacy, str) or len(legacy.split()) < 2:
-                raise ValueError("Укажите фамилию и имя")
-            parts = legacy.split(maxsplit=2)
-            values.update(last_name=parts[0], first_name=parts[1], middle_name=parts[2] if len(parts)==3 else None)
-        if isinstance(values.get("middle_name"), str) and not values["middle_name"].strip():
-            values["middle_name"] = None
-        return values
-
-
-class Register(Login, PersonName):
+class Register(Login):
+    full_name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)
+    ]
     passport: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=3, max_length=20)
     ]
@@ -83,6 +62,7 @@ def verify_password(password, encoded):
         return False
 
 
+# Perform the same password derivation when the email is unknown.
 DUMMY_HASH = f"pbkdf2_sha256${ITERATIONS}${'00' * 16}${'00' * 32}"
 
 
@@ -107,13 +87,11 @@ def identity(credentials: HTTPAuthorizationCredentials | None = Depends(bearer))
 def register(data: Register):
     with database() as connection:
         user = connection.execute(
-            "SELECT auth_register(%s,%s,%s,%s,%s,%s,%s,%s) AS user_id",
+            "SELECT auth_register(%s,%s,%s,%s,%s,%s) AS user_id",
             (
                 data.email,
                 hash_password(data.password),
-                data.last_name,
-                data.first_name,
-                data.middle_name,
+                data.full_name,
                 data.passport,
                 data.phone,
                 data.birth_date,

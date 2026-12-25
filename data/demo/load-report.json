@@ -45,7 +45,7 @@
   "profile": "demo",
   "seed": 20261115,
   "batches": 4,
-  "duration_seconds": 0.37,
+  "duration_seconds": 1.111,
   "rejected_rows": 0,
   "volume_passed": true
 }

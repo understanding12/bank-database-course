@@ -1,3 +1,5 @@
+"""Create local Compose settings once, with random credentials."""
+
 from pathlib import Path
 import secrets
 

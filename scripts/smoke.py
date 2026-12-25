@@ -1,3 +1,5 @@
+"""Run three end-to-end HTTP scenarios against a disposable demonstration database."""
+
 import argparse
 from datetime import date
 from decimal import Decimal
@@ -53,8 +55,7 @@ def run(base, password):
         {
             "email": email,
             "password": customer_password,
-            "last_name": "Проверкин",
-            "first_name": "Иван",
+            "full_name": "Проверка сквозного сценария",
             "passport": "SMOKE" + uid,
             "phone": "+76" + f"{int(uid, 16):09d}"[-9:],
             "birth_date": "1985-01-01",

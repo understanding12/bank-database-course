@@ -1,3 +1,5 @@
+"""REST API for credit servicing. PostgreSQL owns financial invariants."""
+
 import secrets
 from datetime import date
 from decimal import Decimal
@@ -10,18 +12,21 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from app.auth import PersonName, identity, router as auth_router
+from app.auth import identity, router as auth_router
 from app.db import allowed, check_client, check_object, database
 
 app = FastAPI(
     title="Банковская система кредитования",
-    version="5.0.0",
-    description="Банковское кредитование с простыми процентами. Операционные даты определяет PostgreSQL.",
+    version="3.0.0",
+    description="Локальная банковская система с моделью простых процентов",
 )
 app.include_router(auth_router)
 STATIC = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
+Name = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)
+]
 Phone = Annotated[str, StringConstraints(pattern=r"^(\+7|8)[0-9]{10}$")]
 AccountNumber = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9]{5,20}$")]
 Money = Annotated[Decimal, Field(gt=0, max_digits=14, decimal_places=2)]
@@ -36,31 +41,25 @@ class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class ClientCreate(Input, PersonName):
+class ClientCreate(Input):
+    full_name: Name
     passport: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=3, max_length=20)
     ]
     phone: Phone
     birth_date: date
-    registered_at: date = Field(
-        default_factory=date.today,
-        deprecated=True,
-        description="Операционная дата задаётся сервером. Поле оставлено для совместимости.",
-    )
+    registered_at: date = Field(default_factory=date.today)
 
 
-class ClientUpdate(Input, PersonName):
+class ClientUpdate(Input):
+    full_name: Name
     phone: Phone
 
 
 class AccountCreate(Input):
     client_id: int = Field(gt=0, le=2147483647)
     account_number: AccountNumber | None = None
-    opened_at: date = Field(
-        default_factory=date.today,
-        deprecated=True,
-        description="Операционная дата задаётся сервером. Поле оставлено для совместимости.",
-    )
+    opened_at: date = Field(default_factory=date.today)
 
 
 class AccountUpdate(Input):
@@ -73,11 +72,7 @@ class ApplicationCreate(Input):
     account_id: int = Field(gt=0, le=2147483647)
     amount: Money
     term_months: int = Field(ge=6, le=300)
-    created_at: date = Field(
-        default_factory=date.today,
-        deprecated=True,
-        description="Операционная дата задаётся сервером. Поле оставлено для совместимости.",
-    )
+    created_at: date = Field(default_factory=date.today)
 
 
 class ApplicationUpdate(Input):
@@ -88,33 +83,19 @@ class ApplicationUpdate(Input):
 class Decision(Input):
     employee_id: int = Field(gt=0, le=2147483647)
     approve: bool
-    rate: Decimal | None = Field(
-        default=None, ge=0, le=40, max_digits=5, decimal_places=2
-    )
-    decided_at: date = Field(
-        default_factory=date.today,
-        deprecated=True,
-        description="Операционная дата задаётся сервером. Поле оставлено для совместимости.",
-    )
+    rate: Decimal = Field(ge=0, le=40, max_digits=5, decimal_places=2)
+    decided_at: date = Field(default_factory=date.today)
     reason: str = Field(default="", max_length=500)
 
 
 class Payment(Input):
     amount: Money
-    paid_at: date = Field(
-        default_factory=date.today,
-        deprecated=True,
-        description="Операционная дата задаётся сервером. Поле оставлено для совместимости.",
-    )
+    paid_at: date = Field(default_factory=date.today)
 
 
 class Deposit(Input):
     amount: Money
-    on: date = Field(
-        default_factory=date.today,
-        deprecated=True,
-        description="Операционная дата задаётся сервером. Поле оставлено для совместимости.",
-    )
+    on: date = Field(default_factory=date.today)
 
 
 class Transfer(Deposit):
@@ -141,8 +122,6 @@ async def database_error(request, error):
         name = error.diag.constraint_name or ""
         if "email" in name:
             message = "Такая почта уже зарегистрирована"
-        elif "phone" in name:
-            message = "Клиент с таким телефоном уже есть"
         elif "passport" in name:
             message = "Клиент с таким паспортом уже есть"
     code = (
@@ -180,8 +159,8 @@ def clients(
     owner = user["client_id"] if user["role"] == "client" else None
     with database(user) as connection:
         return connection.execute(
-            f"""SELECT c.client_id,p.last_name,p.first_name,p.middle_name,p.full_name,p.phone,p.birth_date,c.registered_at
-                FROM client c JOIN v_person p USING(person_id)
+            f"""SELECT c.client_id,p.full_name,p.phone,p.birth_date,c.registered_at
+                FROM client c JOIN person p USING(person_id)
                 WHERE p.full_name ILIKE %s AND (%s::int IS NULL OR c.client_id=%s)
                 ORDER BY {sort} {direction},c.client_id LIMIT %s OFFSET %s""",
             (f"%{q}%", owner, owner, limit, offset),
@@ -193,12 +172,13 @@ def add_client(data: ClientCreate, user=Depends(identity)):
     allowed(user, "manager", "admin")
     with database(user) as connection:
         return connection.execute(
-            "SELECT create_client(%s,%s,%s,%s,%s,%s,CURRENT_DATE) AS client_id",
+            "SELECT create_client(%s,%s,%s,%s,CURRENT_DATE) AS client_id",
             (
-                data.last_name, data.first_name, data.middle_name,
+                data.full_name,
                 data.passport,
                 data.phone,
                 data.birth_date,
+                
             ),
         ).fetchone()
 
@@ -208,8 +188,8 @@ def client(client_id: int, user=Depends(identity)):
     with database(user) as connection:
         check_object(connection, user, "client", "client_id", client_id)
         return connection.execute(
-            """SELECT c.client_id,p.last_name,p.first_name,p.middle_name,p.full_name,p.phone,p.birth_date,c.registered_at
-            FROM client c JOIN v_person p USING(person_id) WHERE client_id=%s""",
+            """SELECT c.client_id,p.full_name,p.phone,p.birth_date,c.registered_at
+            FROM client c JOIN person p USING(person_id) WHERE client_id=%s""",
             (client_id,),
         ).fetchone()
 
@@ -220,7 +200,7 @@ def change_client(client_id: int, data: ClientUpdate, user=Depends(identity)):
     with database(user) as connection:
         check_object(connection, user, "client", "client_id", client_id)
         connection.execute(
-            "SELECT update_client(%s,%s,%s,%s,%s)", (client_id, data.last_name, data.first_name, data.middle_name, data.phone)
+            "SELECT update_client(%s,%s,%s)", (client_id, data.full_name, data.phone)
         )
     return {"updated": True}
 
@@ -236,7 +216,7 @@ def remove_client(client_id: int, user=Depends(identity)):
 
 @app.get("/accounts", tags=["Счета"])
 def accounts(
-    client_id: Annotated[int | None, Query(gt=0, le=2147483647)] = None,
+    client_id: int | None = None,
     q: str = "",
     sort: Literal["account_id", "balance", "opened_at"] = "account_id",
     direction: Direction = "asc",
@@ -259,15 +239,14 @@ def add_account(data: AccountCreate, user=Depends(identity)):
     allowed(user, "client", "manager", "admin")
     check_client(user, data.client_id)
     number = data.account_number
-
+    # клиент номер не выбирает: его назначает сервер
     if user["role"] == "client" or not number:
         number = f"ACC{secrets.randbelow(10**14):014d}"
     with database(user) as connection:
-        result = connection.execute(
+        return connection.execute(
             "SELECT open_account(%s,%s,CURRENT_DATE) AS account_id",
             (data.client_id, number),
         ).fetchone()
-        return {**result, "account_number": number}
 
 
 @app.get("/accounts/{account_id}", tags=["Счета"])
@@ -321,8 +300,7 @@ def products(user=Depends(identity)):
 @app.get("/applications", tags=["Заявки"])
 def applications(
     status: ApplicationStatus | None = None,
-    client_id: Annotated[int | None, Query(gt=0, le=2147483647)] = None,
-    product_id: Annotated[int | None, Query(gt=0, le=2147483647)] = None,
+    client_id: int | None = None,
     sort: Literal["application_id", "created_at", "amount"] = "application_id",
     direction: Direction = "asc",
     limit: Limit = 20,
@@ -333,23 +311,9 @@ def applications(
         client_id = user["client_id"]
     with database(user) as connection:
         return connection.execute(
-            f"""SELECT x.*, p.title AS product_title, a.account_number
-                FROM v_application x JOIN loan_product p ON p.product_id=x.product_id
-                JOIN account a ON a.account_id = x.account_id
-                WHERE (%s::int IS NULL OR x.client_id=%s)
-                AND (%s::text IS NULL OR x.status=%s)
-                AND (%s::int IS NULL OR x.product_id=%s)
-                ORDER BY x.{sort} {direction}, x.application_id LIMIT %s OFFSET %s""",
-            (
-                client_id,
-                client_id,
-                status,
-                status,
-                product_id,
-                product_id,
-                limit,
-                offset,
-            ),
+            f"""SELECT * FROM loan_application WHERE (%s::int IS NULL OR client_id=%s)
+            AND (%s::text IS NULL OR status=%s) ORDER BY {sort} {direction}, application_id LIMIT %s OFFSET %s""",
+            (client_id, client_id, status, status, limit, offset),
         ).fetchall()
 
 
@@ -358,7 +322,6 @@ def add_application(data: ApplicationCreate, user=Depends(identity)):
     allowed(user, "client", "manager", "admin")
     check_client(user, data.client_id)
     with database(user) as connection:
-        check_object(connection, user, "account", "account_id", data.account_id)
         return connection.execute(
             "SELECT submit_application(%s,%s,%s,%s,%s,CURRENT_DATE) AS application_id",
             (
@@ -375,7 +338,7 @@ def add_application(data: ApplicationCreate, user=Depends(identity)):
 def application(application_id: int, user=Depends(identity)):
     with database(user) as connection:
         return check_object(
-            connection, user, "v_application", "application_id", application_id
+            connection, user, "loan_application", "application_id", application_id
         )
 
 
@@ -386,7 +349,7 @@ def change_application(
     allowed(user, "client", "manager", "admin")
     with database(user) as connection:
         check_object(
-            connection, user, "v_application", "application_id", application_id
+            connection, user, "loan_application", "application_id", application_id
         )
         connection.execute(
             "SELECT update_application(%s,%s,%s)",
@@ -400,7 +363,7 @@ def remove_application(application_id: int, user=Depends(identity)):
     allowed(user, "client", "manager", "admin")
     with database(user) as connection:
         check_object(
-            connection, user, "v_application", "application_id", application_id
+            connection, user, "loan_application", "application_id", application_id
         )
         connection.execute("SELECT delete_application(%s)", (application_id,))
     return {"deleted": True}
@@ -411,10 +374,6 @@ def decision(application_id: int, data: Decision, user=Depends(identity)):
     allowed(user, "manager", "admin")
     if user["role"] == "manager" and user["employee_id"] != data.employee_id:
         raise HTTPException(403, "Нельзя принять решение от имени другого сотрудника")
-    if data.approve and data.rate is None:
-        raise HTTPException(422, "Укажите ставку для выдачи кредита")
-    if not data.approve and not data.reason.strip():
-        raise HTTPException(422, "Укажите причину отказа")
     with database(user) as connection:
         if not data.approve:
             connection.execute(
@@ -436,8 +395,7 @@ def decision(application_id: int, data: Decision, user=Depends(identity)):
 @app.get("/loans", tags=["Договоры"])
 def loans(
     status: LoanStatus | None = None,
-    client_id: Annotated[int | None, Query(gt=0, le=2147483647)] = None,
-    product_id: Annotated[int | None, Query(gt=0, le=2147483647)] = None,
+    client_id: int | None = None,
     sort: Literal["loan_id", "issue_date", "remaining", "amount"] = "loan_id",
     direction: Direction = "asc",
     limit: Limit = 20,
@@ -448,30 +406,16 @@ def loans(
         client_id = user["client_id"]
     with database(user) as connection:
         return connection.execute(
-            f"""SELECT x.*, p.title AS product_title
-                FROM v_loan_summary x JOIN loan_product p ON p.product_id=x.product_id
-
-                WHERE (%s::int IS NULL OR x.client_id=%s)
-                AND (%s::text IS NULL OR x.status=%s)
-                AND (%s::int IS NULL OR x.product_id=%s)
-                ORDER BY x.{sort} {direction}, x.loan_id LIMIT %s OFFSET %s""",
-            (
-                client_id,
-                client_id,
-                status,
-                status,
-                product_id,
-                product_id,
-                limit,
-                offset,
-            ),
+            f"""SELECT * FROM v_loan_summary WHERE (%s::int IS NULL OR client_id=%s)
+            AND (%s::text IS NULL OR status=%s) ORDER BY {sort} {direction}, loan_id LIMIT %s OFFSET %s""",
+            (client_id, client_id, status, status, limit, offset),
         ).fetchall()
 
 
 @app.get("/loans/{loan_id}", tags=["Договоры"])
 def loan(loan_id: int, user=Depends(identity)):
     with database(user) as connection:
-        check_object(connection, user, "v_contract", "loan_id", loan_id)
+        check_object(connection, user, "loan", "loan_id", loan_id)
         return connection.execute(
             "SELECT * FROM v_loan_summary WHERE loan_id=%s", (loan_id,)
         ).fetchone()
@@ -480,7 +424,7 @@ def loan(loan_id: int, user=Depends(identity)):
 @app.get("/loans/{loan_id}/schedule", tags=["Договоры"])
 def schedule(loan_id: int, user=Depends(identity)):
     with database(user) as connection:
-        check_object(connection, user, "v_contract", "loan_id", loan_id)
+        check_object(connection, user, "loan", "loan_id", loan_id)
         return connection.execute(
             "SELECT * FROM v_schedule_status WHERE loan_id=%s ORDER BY payment_no",
             (loan_id,),
@@ -492,11 +436,11 @@ def payments(
     loan_id: int, limit: Limit = 20, offset: Offset = 0, user=Depends(identity)
 ):
     with database(user) as connection:
-        check_object(connection, user, "v_contract", "loan_id", loan_id)
+        check_object(connection, user, "loan", "loan_id", loan_id)
         return connection.execute(
-            """SELECT s.payment_no,p.paid_at,p.amount,p.operation_id
+            """SELECT p.payment_id,s.payment_no,p.paid_at,p.amount,p.operation_id
             FROM payment p JOIN payment_schedule s USING(schedule_id) WHERE s.loan_id=%s
-            ORDER BY p.paid_at DESC,p.operation_id DESC LIMIT %s OFFSET %s""",
+            ORDER BY p.paid_at DESC,p.payment_id DESC LIMIT %s OFFSET %s""",
             (loan_id, limit, offset),
         ).fetchall()
 
@@ -505,7 +449,7 @@ def payments(
 def pay(loan_id: int, data: Payment, user=Depends(identity)):
     allowed(user, "client", "manager", "admin")
     with database(user) as connection:
-        check_object(connection, user, "v_contract", "loan_id", loan_id)
+        check_object(connection, user, "loan", "loan_id", loan_id)
         connection.execute(
             "CALL make_payment(%s,%s,CURRENT_DATE)", (loan_id, data.amount)
         )
@@ -516,7 +460,7 @@ def pay(loan_id: int, data: Payment, user=Depends(identity)):
 def advance(loan_id: int, data: Payment, user=Depends(identity)):
     allowed(user, "client", "manager", "admin")
     with database(user) as connection:
-        check_object(connection, user, "v_contract", "loan_id", loan_id)
+        check_object(connection, user, "loan", "loan_id", loan_id)
         connection.execute(
             "CALL repay_early(%s,%s,CURRENT_DATE)", (loan_id, data.amount)
         )
@@ -562,13 +506,14 @@ def refresh(user=Depends(identity)):
     return {"refreshed": True}
 
 
+# Stable ordering for report pagination. All fragments are fixed SQL, never user input.
 REPORTS = {
     "contracts": ("report_contracts", "loan_id"),
     "clients_without_loans": ("report_clients_without_loans", "client_id"),
     "repeat_borrowers": ("report_repeat_borrowers", "client_id"),
     "unpaid_contracts": ("report_unpaid_contracts", "loan_id"),
     "employee_rank": ("report_employee_rank", "position,employee_id"),
-    "payment_running": ("report_payment_running", "client_id,paid_at,operation_id"),
+    "payment_running": ("report_payment_running", "client_id,paid_at,payment_id"),
 }
 ReportName = Literal[
     "contracts",

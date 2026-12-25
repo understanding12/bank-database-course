@@ -4,12 +4,12 @@
     "separate_lab_table": true,
     "connections": [
       {
-        "backend_pid": 75038,
+        "backend_pid": 45321,
         "read_balance": "100",
         "reported_debit": "80"
       },
       {
-        "backend_pid": 75039,
+        "backend_pid": 45322,
         "read_balance": "100",
         "reported_debit": "80"
       }
@@ -21,12 +21,12 @@
   "protected_bank_operation": {
     "connections": [
       {
-        "backend_pid": 75041,
+        "backend_pid": 45324,
         "committed": true,
         "sqlstate": null
       },
       {
-        "backend_pid": 75042,
+        "backend_pid": 45325,
         "committed": false,
         "sqlstate": "23514",
         "handling": "transaction rolled back; API maps business conflict to HTTP 409"
@@ -34,15 +34,15 @@
     ],
     "balances": [
       [
-        656,
+        18,
         "20.00"
       ],
       [
-        657,
+        19,
         "80.00"
       ],
       [
-        658,
+        20,
         "0.00"
       ]
     ],

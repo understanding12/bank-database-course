@@ -27,12 +27,9 @@ const labels = {
   employee_id: "Менеджер",
   account_id: "Счёт ID",
   account_number: "Номер счёта",
-  product_title: "Тип кредита",
+  product_title: "Продукт",
   account_type: "Вид счёта",
   full_name: "ФИО",
-  first_name: "Имя",
-  last_name: "Фамилия",
-  middle_name: "Отчество",
   phone: "Телефон",
   birth_date: "Рождение",
   registered_at: "Регистрация",
@@ -57,6 +54,7 @@ const labels = {
   due_date: "Дата платежа",
   amount_due: "План, ₽",
   amount_paid: "Факт, ₽",
+  payment_id: "Платёж",
   paid_at: "Оплачено",
   operation_id: "Операция",
   entry_id: "Проводка",
@@ -150,21 +148,7 @@ async function api(path, method = "GET", data) {
     if (response.status === 401 && !path.startsWith("/auth/")) clearSession();
     const detail = Array.isArray(result.detail)
       ? result.detail
-          .map((e) => {
-            const name = e.loc.at(-1);
-            if (name === "last_name") return "Укажите фамилию.";
-            if (name === "first_name") return "Укажите имя.";
-            if (name === "phone") return "Телефон: +7 или 8 и ещё 10 цифр.";
-            if (name === "client_id")
-              return "ID клиента должен быть целым положительным числом.";
-            if (name === "account_id")
-              return "Выберите счёт клиента из списка.";
-            if (name === "amount")
-              return "Проверьте сумму: она должна быть положительной и содержать не более двух знаков после запятой.";
-            if (name === "term_months")
-              return "Проверьте срок кредита в месяцах.";
-            return `${labels[name] || name}: ${e.msg}`;
-          })
+          .map((e) => `${e.loc.slice(1).join(".")}: ${e.msg}`)
           .join("\n")
       : result.detail;
     throw new Error(detail || `Ошибка ${response.status}`);
@@ -190,7 +174,7 @@ function setRegistration(value) {
   $("registration-fields").hidden = !value;
   $("registration-fields")
     .querySelectorAll("input")
-    .forEach((i) => (i.required = value && i.name !== "middle_name"));
+    .forEach((i) => (i.required = value));
   $("auth-heading").textContent = value
     ? "Регистрация клиента"
     : "Вход в систему";
@@ -310,16 +294,9 @@ function field(name, title, type = "text", options = {}) {
   } else {
     input = element("input");
     input.type = type;
-    if (type === "tel") {
-      input.pattern = "(\\+7|8)[0-9]{10}";
-      input.title = "Введите +7 и 10 цифр или 8 и 10 цифр";
-      input.placeholder = "+79991234567";
-    }
     if (options.min !== undefined) input.min = options.min;
     if (options.max !== undefined) input.max = options.max;
     if (options.step) input.step = options.step;
-    if (options.maxLength) input.maxLength = options.maxLength;
-    if (options.minLength) input.minLength = options.minLength;
     if (options.placeholder) input.placeholder = options.placeholder;
   }
   input.name = name;
@@ -331,7 +308,6 @@ function field(name, title, type = "text", options = {}) {
     input.value = options.value;
   input.required = options.required !== false;
   if (options.readonly) input.readOnly = true;
-  if (name.endsWith("_id") && type === "number") input.max = 2147483647;
   label.append(input);
   return label;
 }
@@ -374,17 +350,13 @@ function table(rows, columns, actions) {
             `status-pill ${["overdue", "new"].includes(row[key]) ? "warn" : row[key] === "rejected" ? "bad" : ""}`,
           ),
         );
-        if (row.status === "rejected" && row.application_id)
+        if (row.status === "rejected")
           cell.append(
             " ",
             button("Причина", () =>
               openModal(
                 `Причина отказа по заявке № ${row.application_id}`,
-                element(
-                  "p",
-                  row.rejection_reason ||
-                    "Решение принято до введения обязательной причины отказа.",
-                ),
+                element("p", row.rejection_reason || "Причина не указана"),
               ),
             ),
           );
@@ -444,7 +416,6 @@ function formModal(title, fields, onSubmit, success) {
     }
   });
   openModal(title, form);
-  return form;
 }
 function confirmAction(title, text, action) {
   const content = element("div");
@@ -548,15 +519,9 @@ async function products() {
   return productCache;
 }
 async function ownAccounts(clientId) {
-  const accounts = [];
-  let batch;
-  do {
-    batch = await api(
-      `/accounts?client_id=${clientId}&limit=100&offset=${accounts.length}`,
-    );
-    accounts.push(...batch);
-  } while (batch.length === 100);
-  return accounts.filter((a) => a.account_type === "client");
+  return (await api(`/accounts?client_id=${clientId}&limit=100`)).filter(
+    (a) => a.account_type === "client",
+  );
 }
 function clientIdField() {
   return field("client_id", "ID клиента", "number", {
@@ -569,15 +534,19 @@ function clientIdField() {
 function accountCreate() {
   formModal(
     "Открыть счёт",
-    [clientIdField()],
+    [
+      clientIdField(),
+    ],
     (d) => api("/accounts", "POST", d),
-    (r) => `Открыт счёт ${r.account_number} (ID ${r.account_id})`,
+    (r) => `Открыт счёт № ${r.account_id}`,
   );
 }
 function deposit(row) {
   formModal(
     "Пополнение счёта",
-    [field("amount", "Сумма, ₽", "number", { min: 0.01, step: 0.01 })],
+    [
+      field("amount", "Сумма, ₽", "number", { min: 0.01, step: 0.01 }),
+    ],
     (d) => api(`/accounts/${row.account_id}/deposits`, "POST", d),
     (r) => `Пополнение выполнено. Операция № ${r.operation_id}`,
   );
@@ -655,7 +624,6 @@ async function renderAccounts() {
         const a = [button("История", () => safe(() => history(row)))];
         if (canWrite() && row.account_type === "client")
           a.push(
-            button("Заявка", () => safe(() => applicationCreate(row))),
             button("Пополнить", () => deposit(row)),
             button("Перевести", () => transfer(row)),
           );
@@ -705,115 +673,47 @@ async function renderAccounts() {
   }
   return p;
 }
-async function applicationCreate(source) {
+async function applicationCreate() {
   const ps = await products();
-  const client = clientIdField();
-  const clientInput = client.querySelector("input");
-  const account = field("account_id", "Счёт зачисления", "select");
-  const accounts = account.querySelector("select");
-  const hint = element("p", "", "hint");
-  hint.setAttribute("aria-live", "polite");
-  const product = field("product_id", "Тип кредита", "select", {
-    choices: ps.map((p) => [p.product_id, p.title]),
-  });
-  const amount = field("amount", "Сумма, ₽", "number", {
-    min: 0.01,
-    step: 0.01,
-  });
-  const term = field("term_months", "Срок, месяцев", "number");
-  const conditions = element("p", "", "hint");
-  const form = formModal(
+  const fields = [clientIdField()];
+  if (user.role === "client") {
+    const accounts = await ownAccounts(user.client_id);
+    if (!accounts.length) throw new Error("Сначала откройте счёт");
+    fields.push(
+      field("account_id", "Счёт зачисления", "select", {
+        choices: accounts.map((a) => [
+          a.account_id,
+          `${a.account_number} (ID ${a.account_id})`,
+        ]),
+      }),
+    );
+  } else
+    fields.push(
+      field("account_id", "ID счёта зачисления (не номер счёта)", "number", {
+        min: 1,
+        max: 2147483647,
+      }),
+    );
+  fields.push(
+    field("product_id", "Продукт", "select", {
+      choices: ps.map((p) => [
+        p.product_id,
+        `${p.title} · ${p.min_term_months}–${p.max_term_months} мес.`,
+      ]),
+    }),
+    field("amount", "Сумма кредита, ₽", "number", { min: 0.01, step: 0.01 }),
+    field("term_months", "Срок, месяцев", "number", {
+      min: 6,
+      max: 300,
+      value: 12,
+    }),
+  );
+  formModal(
     "Новая кредитная заявка",
-    [client, account, hint, product, amount, term, conditions],
-    (d) => {
-      if (!d.account_id || accounts.disabled)
-        throw new Error("Выберите счёт клиента");
-      return api("/applications", "POST", d);
-    },
+    fields,
+    (d) => api("/applications", "POST", d),
     (r) => `Заявка № ${r.application_id} создана`,
   );
-  const submit = form.querySelector('[type="submit"]');
-  const productInput = product.querySelector("select");
-  const amountInput = amount.querySelector("input");
-  const months = term.querySelector("input");
-  const updateTerms = () => {
-    const item = ps.find((p) => String(p.product_id) === productInput.value);
-    months.min = item.min_term_months;
-    months.max = item.max_term_months;
-    months.value = Math.min(
-      Number(months.max),
-      Math.max(Number(months.min), Number(months.value || 12)),
-    );
-    months.readOnly = months.min === months.max;
-    const installment = item.product_type === "installment";
-    amountInput.max = installment ? 300000 : 999999999999.99;
-    const terms = months.readOnly ? months.min : `${months.min}–${months.max}`;
-    const detail = installment
-      ? "До 300 000 ₽ под 0 %."
-      : item.product_type === "mortgage"
-        ? "Возраст на дату заявки — от 21 до 55 лет."
-        : "Возраст от 18 лет.";
-    conditions.textContent = `Срок: ${terms} мес. ${detail}`;
-  };
-  productInput.addEventListener("change", updateTerms);
-  updateTerms();
-  clientInput.value =
-    source?.client_id || user.client_id || filters.client_id || "";
-  let requestId = 0;
-  let timer;
-  const updateAccounts = async () => {
-    const clientId = clientInput.valueAsNumber;
-    const current = ++requestId;
-    clearTimeout(timer);
-    accounts.replaceChildren();
-    accounts.disabled = submit.disabled = true;
-    if (!clientInput.validity.valid || !Number.isInteger(clientId)) {
-      hint.textContent = "Укажите ID клиента, чтобы выбрать его счёт.";
-      return;
-    }
-    hint.textContent = "Загружаем счета клиента…";
-    try {
-      const rows = await ownAccounts(clientId);
-      if (current !== requestId) return;
-      if (!rows.length) {
-        hint.textContent =
-          "У клиента нет счетов. Сначала откройте счёт в разделе «Счета».";
-        return;
-      }
-      if (rows.length > 1) accounts.add(new Option("Выберите счёт", ""));
-      for (const row of rows) {
-        const title = `${row.account_number} · ID ${row.account_id} · ${currency(row.balance)}`;
-        accounts.add(new Option(title, row.account_id));
-      }
-      if (source?.account_id && clientId === source.client_id)
-        accounts.value = source.account_id;
-      accounts.disabled = submit.disabled = false;
-      hint.textContent =
-        rows.length === 1
-          ? "Выбран единственный счёт клиента."
-          : "Сверьте номер счёта перед выдачей.";
-    } catch (err) {
-      if (current === requestId) hint.textContent = err.message;
-    }
-  };
-  clientInput.addEventListener("input", () => {
-    ++requestId;
-    accounts.replaceChildren();
-    accounts.disabled = submit.disabled = true;
-    hint.textContent = "Выбираем счета для нового клиента…";
-    clearTimeout(timer);
-    timer = setTimeout(updateAccounts, 200);
-  });
-  form.addEventListener("submit", () => clearTimeout(timer));
-  $("modal").addEventListener(
-    "close",
-    () => {
-      ++requestId;
-      clearTimeout(timer);
-    },
-    { once: true },
-  );
-  await updateAccounts();
 }
 async function decide(row) {
   const ps = await products();
@@ -824,6 +724,7 @@ async function decide(row) {
       : prod?.product_type === "mortgage"
         ? 10
         : 18;
+  // подсказка причины отказа по просроченным договорам клиента
   const overdue = await api(`/loans?client_id=${row.client_id}&status=overdue`);
   const suggestion = overdue
     .map((l) => {
@@ -832,7 +733,7 @@ async function decide(row) {
     })
     .join("; ")
     .slice(0, 500);
-  const form = formModal(
+  formModal(
     `Решение по заявке № ${row.application_id}`,
     [
       field("approve", "Решение", "select", {
@@ -852,52 +753,34 @@ async function decide(row) {
         min: 1,
         readonly: user.role === "manager",
       }),
-      field(
-        "rate",
-        `Годовая ставка, % (не больше ${Number(prod?.max_rate ?? 40)})`,
-        "number",
-        {
-          min: 0,
-          max: prod?.max_rate ?? 40,
-          step: 0.01,
-          value: proposed,
-        },
-      ),
-      field("reason", "Причина отказа для клиента", "text", {
+      field("rate", `Годовая ставка, % (не больше ${Number(prod?.max_rate ?? 40)})`, "number", {
+        min: 0,
+        max: prod?.max_rate ?? 40,
+        step: 0.01,
+        value: proposed,
+      }),
+      field("reason", "Причина отказа (заполняется при отказе)", "text", {
         value: suggestion,
         required: false,
       }),
     ],
-    (d) => {
-      const approve = d.approve === "true";
-      if (!approve && !d.reason?.trim())
-        throw new Error("Укажите причину отказа");
-      return api(`/applications/${row.application_id}/decision`, "POST", {
+    (d) =>
+      api(`/applications/${row.application_id}/decision`, "POST", {
         ...d,
-        approve,
-      });
-    },
+        approve: d.approve === "true",
+      }),
     (r) =>
       r.loan_id
         ? `Договор № ${r.loan_id} оформлен, график и проводки созданы`
         : "Заявка отклонена",
   );
-  const { approve, reason, rate } = form.elements;
-  if (prod?.product_type === "installment") rate.readOnly = true;
-  reason.maxLength = 500;
-  const toggle = () => {
-    const accepted = approve.value === "true";
-    reason.disabled = reason.closest("label").hidden = accepted;
-    reason.required = !accepted;
-    rate.disabled = rate.closest("label").hidden = !accepted;
-    rate.required = accepted;
-  };
-  approve.addEventListener("change", toggle);
-  toggle();
 }
 async function renderApplications() {
   const ps = await products();
-  const rows = await api(queryPath("/applications")),
+  const rows = (await api(queryPath("/applications"))).map((r) => ({
+      ...r,
+      product_title: ps.find((x) => x.product_id === r.product_id)?.title,
+    })),
     p = panel("Кредитные заявки");
   if (canWrite()) {
     const a = element("div", undefined, "actions");
@@ -909,11 +792,6 @@ async function renderApplications() {
   p.append(
     filterForm([
       ["status", "Статус", statusApplications],
-      [
-        "product_id",
-        "Тип кредита",
-        [["", "Все"], ...ps.map((p) => [p.product_id, p.title])],
-      ],
       ...(user.role !== "client" ? [["client_id", "ID клиента"]] : []),
       [
         "sort",
@@ -932,7 +810,7 @@ async function renderApplications() {
         "application_id",
         "client_id",
         "product_title",
-        "account_number",
+        "account_id",
         "amount",
         "term_months",
         "status",
@@ -980,7 +858,9 @@ async function renderApplications() {
 function pay(row, advance = false) {
   formModal(
     advance ? "Авансовое погашение" : "Очередной платёж",
-    [field("amount", "Сумма, ₽", "number", { min: 0.01, step: 0.01 })],
+    [
+      field("amount", "Сумма, ₽", "number", { min: 0.01, step: 0.01 }),
+    ],
     (d) =>
       api(
         `/loans/${row.loan_id}/${advance ? "advance" : "payments"}`,
@@ -1026,6 +906,7 @@ async function loanDetails(row) {
     element("br"),
     element("h3", "Фактические платежи"),
     table(payments, [
+      "payment_id",
       "payment_no",
       "paid_at",
       "amount",
@@ -1035,17 +916,11 @@ async function loanDetails(row) {
   openModal(`Договор № ${row.loan_id}`, p, true);
 }
 async function renderLoans() {
-  const ps = await products();
   const rows = await api(queryPath("/loans")),
     p = panel("Кредитные договоры");
   p.append(
     filterForm([
       ["status", "Статус", statusLoans],
-      [
-        "product_id",
-        "Тип кредита",
-        [["", "Все"], ...ps.map((p) => [p.product_id, p.title])],
-      ],
       ...(user.role !== "client" ? [["client_id", "ID клиента"]] : []),
       [
         "sort",
@@ -1064,7 +939,7 @@ async function renderLoans() {
       [
         "loan_id",
         ...(user.role !== "client" ? ["client_id"] : []),
-        "product_title",
+        "product_id",
         "amount",
         "total_due",
         "paid",
@@ -1096,7 +971,7 @@ async function renderProducts() {
       element("strong", `до ${r.max_rate ?? "—"}% годовых`),
       element(
         "p",
-        `Срок ${r.min_term_months === r.max_term_months ? r.min_term_months : r.min_term_months + "–" + r.max_term_months} мес. · Возраст ${r.product_type === "mortgage" ? "21–55" : "от " + r.min_age} лет${r.product_type === "installment" ? " · До 300 000 ₽" : ""}`,
+        `Срок ${r.min_term_months}–${r.max_term_months} мес. · Возраст от ${r.min_age} лет`,
       ),
     );
     grid.append(c);
@@ -1104,24 +979,12 @@ async function renderProducts() {
   p.append(grid);
   return p;
 }
-function nameFields(row = {}) {
-  return [
-    field("last_name", "Фамилия", "text", { value: row.last_name, maxLength: 150 }),
-    field("first_name", "Имя", "text", { value: row.first_name, maxLength: 150 }),
-    field("middle_name", "Отчество (при наличии)", "text", {
-      value: row.middle_name || "", maxLength: 150, required: false,
-    }),
-  ];
-}
 function createClient() {
   formModal(
     "Новый клиент",
     [
-      ...nameFields(),
-      field("passport", "Паспорт (серия и номер)", "text", {
-        minLength: 3,
-        maxLength: 20,
-      }),
+      field("full_name", "ФИО"),
+      field("passport", "Паспорт (серия и номер)"),
       field("phone", "Телефон", "tel"),
       field("birth_date", "Дата рождения", "date"),
     ],
@@ -1157,12 +1020,11 @@ async function renderClients() {
         const a = [];
         if (employee())
           a.push(
-            button("Заявка", () => safe(() => applicationCreate(r))),
             button("Править", () =>
               formModal(
                 "Данные клиента",
                 [
-                  ...nameFields(r),
+                  field("full_name", "ФИО", "text", { value: r.full_name }),
                   field("phone", "Телефон", "tel", { value: r.phone || "" }),
                 ],
                 (d) => api(`/clients/${r.client_id}`, "PATCH", d),

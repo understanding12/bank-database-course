@@ -1,3 +1,5 @@
+"""Три реальных запроса; одинаковая БД до/после трёх выбранных индексов."""
+
 import argparse
 from datetime import date
 import json
@@ -8,13 +10,16 @@ from statistics import median
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[1]
-INDEXES = ["idx_ledger_account_recent", "idx_schedule_due", "idx_application_account_recent"]
+INDEXES = ["idx_ledger_account_recent", "idx_schedule_due", "idx_loan_client_date"]
 
 
 def benchmark(dsn, out):
     with psycopg.connect(dsn, autocommit=True) as c:
         account = c.execute(
             "SELECT account_id FROM account WHERE account_type='client' ORDER BY account_id DESC LIMIT 1"
+        ).fetchone()[0]
+        client = c.execute(
+            "SELECT client_id FROM account WHERE account_id=%s", (account,)
         ).fetchone()[0]
         queries = [
             (
@@ -28,9 +33,9 @@ def benchmark(dsn, out):
                 (date(2026, 11, 1), date(2026, 12, 1)),
             ),
             (
-                "account_applications",
-                "SELECT application_id,created_at,amount,status FROM loan_application WHERE account_id=%s ORDER BY created_at DESC,application_id DESC LIMIT 20",
-                (account,),
+                "client_contracts",
+                "SELECT loan_id,issue_date,amount,status FROM loan WHERE client_id=%s ORDER BY issue_date DESC,loan_id DESC LIMIT 20",
+                (client,),
             ),
         ]
         for name in INDEXES:
@@ -42,12 +47,12 @@ def benchmark(dsn, out):
         }
         for phase in ["before", "after"]:
             if phase == "after":
-                c.execute((ROOT / "sql/05_indexes.sql").read_text())
+                c.execute((ROOT / "sql/09_indexes.sql").read_text())
                 c.execute("ANALYZE")
             for name, q, args in queries:
                 c.execute(
                     q, args
-                ).fetchall()
+                ).fetchall()  # одинаковый прогрев, не сравниваем холодный кэш с тёплым
                 runs = [
                     c.execute(
                         "EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + q, args
@@ -62,7 +67,8 @@ def benchmark(dsn, out):
                     "plan": runs[-1],
                 }
 
-
+        # Стоимость индексов: 1000 строк графика в откатываемой транзакции.
+        # Данные и триггеры неизменны; тест не входит в бизнес-набор.
         def write_probe():
             times = []
             for _ in range(5):
@@ -78,7 +84,7 @@ def benchmark(dsn, out):
         for name in INDEXES:
             c.execute("DROP INDEX IF EXISTS " + name)
         before_write = write_probe()
-        c.execute((ROOT / "sql/05_indexes.sql").read_text())
+        c.execute((ROOT / "sql/09_indexes.sql").read_text())
         c.execute("ANALYZE")
         counts = dict(
             c.execute(

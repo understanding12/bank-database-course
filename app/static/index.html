@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Банк — кредитование и счета</title>
     <link rel="stylesheet" href="/static/style.css" />
-    <script defer src="/static/app.js?v=5"></script>
+    <script defer src="/static/app.js"></script>
   </head>
   <body>
     <main id="login-view" class="auth-layout">
@@ -46,9 +46,7 @@
                 placeholder="Не менее 8 символов"
             /></label>
             <div id="registration-fields" hidden>
-              <label>Фамилия<input name="last_name" maxlength="150" autocomplete="family-name" /></label>
-              <label>Имя<input name="first_name" maxlength="150" autocomplete="given-name" /></label>
-              <label>Отчество (при наличии)<input name="middle_name" maxlength="150" autocomplete="additional-name" /></label>
+              <label>ФИО<input name="full_name" maxlength="150" /></label>
               <label
                 >Паспорт (серия и номер)<input
                   name="passport"
@@ -60,8 +58,7 @@
                 >Телефон<input
                   type="tel"
                   name="phone"
-                  pattern="(\+7|8)[0-9]{10}"
-                  title="Введите +7 и 10 цифр или 8 и 10 цифр"
+                  pattern="\+?[0-9]{7,15}"
                   placeholder="+70000000000"
               /></label>
               <label

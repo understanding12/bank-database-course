@@ -345,8 +345,36 @@
           "identity": ""
         },
         {
+          "name": "client_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "employee_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "amount",
+          "type": "numeric(14,2)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
           "name": "rate",
           "type": "numeric(5,2)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "term_months",
+          "type": "integer",
           "not_null": true,
           "default": null,
           "identity": ""
@@ -366,6 +394,20 @@
           "identity": ""
         },
         {
+          "name": "product_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
+          "name": "account_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
           "name": "application_id",
           "type": "integer",
           "not_null": true,
@@ -382,6 +424,13 @@
           "type": "integer",
           "not_null": true,
           "default": "nextval('loan_application_application_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
+          "name": "client_id",
+          "type": "integer",
+          "not_null": true,
+          "default": null,
           "identity": ""
         },
         {
@@ -436,13 +485,6 @@
         {
           "name": "decided_by",
           "type": "integer",
-          "not_null": false,
-          "default": null,
-          "identity": ""
-        },
-        {
-          "name": "rejection_reason",
-          "type": "text",
           "not_null": false,
           "default": null,
           "identity": ""
@@ -552,6 +594,13 @@
       "table": "payment",
       "columns": [
         {
+          "name": "payment_id",
+          "type": "integer",
+          "not_null": true,
+          "default": "nextval('payment_payment_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
           "name": "schedule_id",
           "type": "integer",
           "not_null": true,
@@ -625,6 +674,13 @@
       "table": "penalty",
       "columns": [
         {
+          "name": "penalty_id",
+          "type": "bigint",
+          "not_null": true,
+          "default": "nextval('penalty_penalty_id_seq'::regclass)",
+          "identity": ""
+        },
+        {
           "name": "schedule_id",
           "type": "integer",
           "not_null": true,
@@ -665,6 +721,13 @@
           "identity": ""
         },
         {
+          "name": "full_name",
+          "type": "character varying(150)",
+          "not_null": true,
+          "default": null,
+          "identity": ""
+        },
+        {
           "name": "passport",
           "type": "character varying(20)",
           "not_null": true,
@@ -682,27 +745,6 @@
           "name": "birth_date",
           "type": "date",
           "not_null": true,
-          "default": null,
-          "identity": ""
-        },
-        {
-          "name": "last_name",
-          "type": "text",
-          "not_null": true,
-          "default": null,
-          "identity": ""
-        },
-        {
-          "name": "first_name",
-          "type": "text",
-          "not_null": true,
-          "default": null,
-          "identity": ""
-        },
-        {
-          "name": "middle_name",
-          "type": "text",
-          "not_null": false,
           "default": null,
           "identity": ""
         }
@@ -1542,6 +1584,52 @@
     },
     {
       "table_name": "loan",
+      "name": "loan_account_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (account_id) REFERENCES account(account_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "account_id"
+      ],
+      "references_table": "account",
+      "references_columns": [
+        "account_id"
+      ]
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_account_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL account_id",
+      "columns": [
+        "account_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_amount_check",
+      "type": "c",
+      "definition": "CHECK ((amount > (0)::numeric))",
+      "columns": [
+        "amount"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_amount_not_null",
+      "type": "n",
+      "definition": "NOT NULL amount",
+      "columns": [
+        "amount"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
       "name": "loan_application_id_fkey",
       "type": "f",
       "definition": "FOREIGN KEY (application_id) REFERENCES loan_application(application_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
@@ -1577,6 +1665,54 @@
     },
     {
       "table_name": "loan",
+      "name": "loan_client_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES client(client_id) ON DELETE RESTRICT",
+      "columns": [
+        "client_id"
+      ],
+      "references_table": "client",
+      "references_columns": [
+        "client_id"
+      ]
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_client_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL client_id",
+      "columns": [
+        "client_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_employee_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employee(employee_id) ON DELETE RESTRICT",
+      "columns": [
+        "employee_id"
+      ],
+      "references_table": "employee",
+      "references_columns": [
+        "employee_id"
+      ]
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_employee_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL employee_id",
+      "columns": [
+        "employee_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
       "name": "loan_issue_date_not_null",
       "type": "n",
       "definition": "NOT NULL issue_date",
@@ -1604,6 +1740,30 @@
       "definition": "PRIMARY KEY (loan_id)",
       "columns": [
         "loan_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_product_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (product_id) REFERENCES loan_product(product_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "product_id"
+      ],
+      "references_table": "loan_product",
+      "references_columns": [
+        "product_id"
+      ]
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_product_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL product_id",
+      "columns": [
+        "product_id"
       ],
       "references_table": null,
       "references_columns": []
@@ -1648,6 +1808,28 @@
       "definition": "NOT NULL status",
       "columns": [
         "status"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_term_months_check",
+      "type": "c",
+      "definition": "CHECK ((term_months >= 6))",
+      "columns": [
+        "term_months"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan",
+      "name": "loan_term_months_not_null",
+      "type": "n",
+      "definition": "NOT NULL term_months",
+      "columns": [
+        "term_months"
       ],
       "references_table": null,
       "references_columns": []
@@ -1730,6 +1912,30 @@
       "columns": [
         "decided_at",
         "created_at"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_client_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (client_id) REFERENCES client(client_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+      "columns": [
+        "client_id"
+      ],
+      "references_table": "client",
+      "references_columns": [
+        "client_id"
+      ]
+    },
+    {
+      "table_name": "loan_application",
+      "name": "loan_application_client_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL client_id",
+      "columns": [
+        "client_id"
       ],
       "references_table": null,
       "references_columns": []
@@ -2180,6 +2386,17 @@
     },
     {
       "table_name": "payment",
+      "name": "payment_operation_id_key",
+      "type": "u",
+      "definition": "UNIQUE (operation_id)",
+      "columns": [
+        "operation_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment",
       "name": "payment_operation_id_not_null",
       "type": "n",
       "definition": "NOT NULL operation_id",
@@ -2202,11 +2419,22 @@
     },
     {
       "table_name": "payment",
+      "name": "payment_payment_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL payment_id",
+      "columns": [
+        "payment_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "payment",
       "name": "payment_pkey",
       "type": "p",
-      "definition": "PRIMARY KEY (operation_id)",
+      "definition": "PRIMARY KEY (payment_id)",
       "columns": [
-        "operation_id"
+        "payment_id"
       ],
       "references_table": null,
       "references_columns": []
@@ -2383,9 +2611,31 @@
     },
     {
       "table_name": "penalty",
+      "name": "penalty_penalty_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL penalty_id",
+      "columns": [
+        "penalty_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "penalty",
       "name": "penalty_pkey",
       "type": "p",
-      "definition": "PRIMARY KEY (schedule_id, accrued_on)",
+      "definition": "PRIMARY KEY (penalty_id)",
+      "columns": [
+        "penalty_id"
+      ],
+      "references_table": null,
+      "references_columns": []
+    },
+    {
+      "table_name": "penalty",
+      "name": "penalty_schedule_id_accrued_on_key",
+      "type": "u",
+      "definition": "UNIQUE (schedule_id, accrued_on)",
       "columns": [
         "schedule_id",
         "accrued_on"
@@ -2441,28 +2691,6 @@
     },
     {
       "table_name": "person",
-      "name": "given_name_present",
-      "type": "c",
-      "definition": "CHECK (((length(btrim(first_name)) >= 1) AND (length(btrim(first_name)) <= 150)))",
-      "columns": [
-        "first_name"
-      ],
-      "references_table": null,
-      "references_columns": []
-    },
-    {
-      "table_name": "person",
-      "name": "patronymic_present",
-      "type": "c",
-      "definition": "CHECK (((length(btrim(middle_name)) >= 1) AND (length(btrim(middle_name)) <= 150)))",
-      "columns": [
-        "middle_name"
-      ],
-      "references_table": null,
-      "references_columns": []
-    },
-    {
-      "table_name": "person",
       "name": "person_birth_date_check",
       "type": "c",
       "definition": "CHECK ((birth_date > '1900-01-01'::date))",
@@ -2485,22 +2713,11 @@
     },
     {
       "table_name": "person",
-      "name": "person_first_name_not_null",
+      "name": "person_full_name_not_null",
       "type": "n",
-      "definition": "NOT NULL first_name",
+      "definition": "NOT NULL full_name",
       "columns": [
-        "first_name"
-      ],
-      "references_table": null,
-      "references_columns": []
-    },
-    {
-      "table_name": "person",
-      "name": "person_last_name_not_null",
-      "type": "n",
-      "definition": "NOT NULL last_name",
-      "columns": [
-        "last_name"
+        "full_name"
       ],
       "references_table": null,
       "references_columns": []
@@ -2540,17 +2757,6 @@
     },
     {
       "table_name": "person",
-      "name": "person_phone_11",
-      "type": "c",
-      "definition": "CHECK (((phone)::text ~ '^(\\+7|8)[0-9]{10}$'::text))",
-      "columns": [
-        "phone"
-      ],
-      "references_table": null,
-      "references_columns": []
-    },
-    {
-      "table_name": "person",
       "name": "person_phone_key",
       "type": "u",
       "definition": "UNIQUE (phone)",
@@ -2567,17 +2773,6 @@
       "definition": "PRIMARY KEY (person_id)",
       "columns": [
         "person_id"
-      ],
-      "references_table": null,
-      "references_columns": []
-    },
-    {
-      "table_name": "person",
-      "name": "surname_present",
-      "type": "c",
-      "definition": "CHECK (((length(btrim(last_name)) >= 1) AND (length(btrim(last_name)) <= 150)))",
-      "columns": [
-        "last_name"
       ],
       "references_table": null,
       "references_columns": []

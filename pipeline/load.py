@@ -1,3 +1,5 @@
+"""Пакетный импорт. CSV проверяются до загрузки; каждая партия атомарна."""
+
 import argparse
 import csv
 from datetime import date
@@ -5,7 +7,6 @@ from decimal import Decimal
 import hashlib
 import json
 import os
-import re
 from pathlib import Path
 import time
 import psycopg
@@ -26,7 +27,7 @@ def load(folder: Path, dsn, batch_size=50):
         try:
             birth = date.fromisoformat(row["birth_date"])
             registered = date.fromisoformat(row["registered_at"])
-            if not row["last_name"].strip() or not row["first_name"].strip() or not row["passport"].strip():
+            if not row["full_name"].strip() or not row["passport"].strip():
                 raise ValueError("Пустое имя или паспорт")
             if row["passport"] in seen:
                 raise ValueError("Повтор паспорта в файле")
@@ -36,9 +37,7 @@ def load(folder: Path, dsn, batch_size=50):
                 - ((registered.month, registered.day) < (birth.month, birth.day))
             ) < 18:
                 raise ValueError("Клиент младше 18 лет на дату регистрации")
-            if not re.fullmatch(r"(?:\+7|8)[0-9]{10}", row["phone"]):
-                raise ValueError("Ожидается +7 или 8 и 10 цифр")
-            if len(row["passport"]) > 20:
+            if len(row["passport"]) > 20 or len(row["phone"]) > 20:
                 raise ValueError("Превышена длина поля")
             int(row["external_id"])
             seen.add(row["passport"])
@@ -56,8 +55,10 @@ def load(folder: Path, dsn, batch_size=50):
     committed_batches = 0
     try:
         with psycopg.connect(dsn, autocommit=True) as c:
-            if not c.execute("SELECT to_regclass('public.v_contract') IS NOT NULL").fetchone()[0]:
-                raise ValueError("Сначала выполните scripts/bootstrap.py")
+            if c.execute("SELECT obj_description('public'::regnamespace)").fetchone()[
+                0
+            ] not in ("bank-course-v2", "bank-course-v3"):
+                raise ValueError("Нужна схема bank-course-v2 или bank-course-v3")
             if c.execute(
                 "SELECT 1 FROM person WHERE passport LIKE 'SYN%' LIMIT 1"
             ).fetchone():
@@ -68,16 +69,14 @@ def load(folder: Path, dsn, batch_size=50):
                 batch = people[start : start + batch_size]
                 with c.transaction():
                     c.execute(
-                        "CREATE TEMP TABLE import_client(ext INT,surname TEXT,given_name TEXT,middle_name TEXT,passport TEXT,phone TEXT,birth DATE,registered DATE) ON COMMIT DROP"
+                        "CREATE TEMP TABLE import_client(ext INT,name TEXT,passport TEXT,phone TEXT,birth DATE,registered DATE) ON COMMIT DROP"
                     )
                     with c.cursor().copy("COPY import_client FROM STDIN") as copy:
                         for r in batch:
                             copy.write_row(
                                 (
                                     int(r["external_id"]),
-                                    r["last_name"],
-                                    r["first_name"],
-                                    r["middle_name"] or None,
+                                    r["full_name"],
                                     r["passport"],
                                     r["phone"],
                                     r["birth_date"],
@@ -85,7 +84,7 @@ def load(folder: Path, dsn, batch_size=50):
                                 )
                             )
                     rows = c.execute(
-                        "SELECT ext,create_client(surname,given_name,middle_name,passport,phone,birth,registered) FROM import_client ORDER BY ext"
+                        "SELECT ext,create_client(name,passport,phone,birth,registered) FROM import_client ORDER BY ext"
                     ).fetchall()
                     for ext, id in rows:
                         mapping[ext] = id
@@ -140,7 +139,7 @@ def load(folder: Path, dsn, batch_size=50):
                             "SELECT schedule_id,due_date,amount_due FROM payment_schedule WHERE loan_id=%s ORDER BY payment_no",
                             (loan,),
                         ).fetchall()
-
+                        # Деньги на выплаты поступают через учётную операцию, баланс не правится напрямую.
                         c.execute("SELECT deposit(%s,%s,%s)", (account, amount, issued))
                         if r["scenario"] == "closed":
                             total = sum(s[2] for s in schedule)
@@ -168,7 +167,7 @@ def load(folder: Path, dsn, batch_size=50):
             with c.transaction():
                 c.execute("SELECT mark_overdue_loans(%s)", (as_of,))
                 c.execute("SELECT accrue_penalties(%s)", (as_of,))
-
+                # Отдельные ещё не рассмотренные и отклонённые заявки.
                 for ext in list(mapping)[:10]:
                     app = c.execute(
                         "SELECT submit_application(%s,%s,%s,50000,6,%s)",
